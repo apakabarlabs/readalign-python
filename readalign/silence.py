@@ -91,6 +91,12 @@ def widened(
     to edge and for two with a gap between their marks alike, since the gap can lie in
     the next word's own sound. The edge goes no further than the middle of either word,
     so a short word keeps the pause after it, and words whose marks overlap keep them.
+
+    Where the edge two words share lies in a pause, or no further from one than
+    `least_widening`, both words meet in the middle of that pause, and so do two words
+    whose marks leave a gap inside one pause. Left at the edge of the pause, the cut
+    plays the first of the next word's sound with the word before, or takes it from
+    the word it opens.
     """
     frames = energy_frames(samples, sample_rate)
     if not frames:
@@ -169,30 +175,61 @@ def _settled(
             )
             if _in_sound(edge.time, frames, threshold, each_frame)
         ]
-        if not loud:
-            continue
         lowest = (word.start + word.end) / 2
         highest = (following.start + following.end) / 2
-        reachable = []
-        for run_start, run_end in pauses:
-            start, end = run_start * each_frame, run_end * each_frame
-            distance = min(
-                (
-                    edge.time - end if end <= edge.time else start - edge.time
-                    for edge in loud
-                    if (edge.looks_back if end <= edge.time else edge.looks_on)
-                ),
-                default=math.inf,
-            )
-            middle = (start + end) / 2
-            if distance <= limit and lowest <= middle <= highest:
-                reachable.append((distance, middle))
-        if not reachable:
+        if loud:
+            middle = _nearest_pause(loud, pauses, each_frame, limit, lowest, highest)
+        else:
+            middle = _middle_of_pause(word.end, following.start, pauses, each_frame, sample_rate)
+        if middle is None or not lowest <= middle <= highest:
             continue
-        middle = min(reachable)[1]
         settled[index] = WordSpan(word.start, middle)
         settled[index + 1] = WordSpan(middle, following.end)
     return settled
+
+
+def _nearest_pause(
+    loud: list["_EdgeInSound"],
+    pauses: list[tuple[int, int]],
+    each_frame: float,
+    limit: float,
+    lowest: float,
+    highest: float,
+) -> float | None:
+    reachable = []
+    for run_start, run_end in pauses:
+        start, end = run_start * each_frame, run_end * each_frame
+        distance = min(
+            (
+                edge.time - end if end <= edge.time else start - edge.time
+                for edge in loud
+                if (edge.looks_back if end <= edge.time else edge.looks_on)
+            ),
+            default=math.inf,
+        )
+        middle = (start + end) / 2
+        if distance <= limit and lowest <= middle <= highest:
+            reachable.append((distance, middle))
+    return min(reachable)[1] if reachable else None
+
+
+def _middle_of_pause(
+    end: float, start: float, pauses: list[tuple[int, int]], each_frame: float, sample_rate: float
+) -> float | None:
+    near = rules().least_widening
+    run = next(
+        (
+            (quiet, sound)
+            for quiet, sound in pauses
+            if quiet * each_frame - near <= end and start <= sound * each_frame + near
+        ),
+        None,
+    )
+    if run is None:
+        return None
+    middle = (run[0] + run[1]) * each_frame / 2
+    moves = in_samples(max(abs(middle - end), abs(middle - start)), sample_rate)
+    return middle if moves >= in_samples(rules().least_widening, sample_rate) else None
 
 
 @dataclass(frozen=True)

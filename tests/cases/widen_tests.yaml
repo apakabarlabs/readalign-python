@@ -420,3 +420,143 @@ tests:
         want:
           - {word: 0, end: 0.95}
           - {word: 1, start: 0.95}
+
+  - section: "A cut two words share that lies in a pause"
+    cases:
+      - name: "a cut on the first sound of the next word goes back to the middle of the pause"
+        why: >
+          The cut lies on the last quiet frame before the next word opens. Nothing is in
+          sound, so nothing moved it before, yet a player stops a few milliseconds late
+          or fades over the cut and the listener hears the next word begin. A cut two
+          words share has the whole pause to stand in, so it goes to its middle. Heard on
+          a Hungarian "reform" followed by "újítás".
+        sample_rate: 1000
+        waveform:
+          - {level: 0.5, seconds: 0.30}
+          - {level: 0.001, seconds: 0.40}
+          - {level: 0.5, seconds: 0.30}
+        spans:
+          - {start: 0.00, end: 0.70}
+          - {start: 0.70, end: 1.00}
+        want:
+          - {word: 0, end: 0.50}
+          - {word: 1, start: 0.50}
+
+      - name: "a cut a frame before the next word goes to the middle of the pause"
+        why: >
+          Ten milliseconds of quiet before the next word is no more room than none.
+        sample_rate: 1000
+        waveform:
+          - {level: 0.5, seconds: 0.30}
+          - {level: 0.001, seconds: 0.40}
+          - {level: 0.5, seconds: 0.30}
+        spans:
+          - {start: 0.00, end: 0.69}
+          - {start: 0.69, end: 1.00}
+        want:
+          - {word: 0, end: 0.50}
+          - {word: 1, start: 0.50}
+
+      - name: "a cut where the earlier word stops sounding goes on to the middle of the pause"
+        why: >
+          The same cut the other way: the last sound of the earlier word is cut against
+          the quiet after it, and a word's fading end is quieter than its middle.
+        sample_rate: 1000
+        waveform:
+          - {level: 0.5, seconds: 0.30}
+          - {level: 0.001, seconds: 0.40}
+          - {level: 0.5, seconds: 0.30}
+        spans:
+          - {start: 0.00, end: 0.30}
+          - {start: 0.30, end: 1.00}
+        want:
+          - {word: 0, end: 0.50}
+          - {word: 1, start: 0.50}
+
+      - name: "two marks with a gap inside one pause meet in the middle of the pause"
+        why: >
+          The recogniser can end one word and begin the next anywhere in the pause between
+          them. Met in the middle of the gap between the marks, the two words share a cut
+          that may lie a frame from the next word's first sound; met in the middle of the
+          pause, the cut is as far from either word as the pause allows, and running
+          widening again over it moves nothing.
+        sample_rate: 1000
+        waveform:
+          - {level: 0.5, seconds: 0.30}
+          - {level: 0.001, seconds: 0.40}
+          - {level: 0.5, seconds: 0.30}
+        spans:
+          - {start: 0.00, end: 0.55}
+          - {start: 0.65, end: 1.00}
+        want:
+          - {word: 0, end: 0.50}
+          - {word: 1, start: 0.50}
+
+      - name: "a cut just past the end of a pause goes back to its middle"
+        why: >
+          A word can open with a sound that flickers over speech for a frame and drops
+          again before the voice comes, the murmur of an "r" or an "m". The pause then
+          ends at the flicker, and a cut left on the voice behind it, a frame or two past
+          the pause, takes that opening murmur from the word. A cut no further from a pause
+          than the least widening counts as lying in it.
+        sample_rate: 1000
+        waveform:
+          - {level: 0.5, seconds: 0.30}
+          - {level: 0.001, seconds: 0.38}
+          - {level: 0.5, seconds: 0.01}
+          - {level: 0.001, seconds: 0.01}
+          - {level: 0.5, seconds: 0.30}
+        spans:
+          - {start: 0.00, end: 0.70}
+          - {start: 0.70, end: 1.00}
+        want:
+          - {word: 0, end: 0.49}
+          - {word: 1, start: 0.49}
+
+      - name: "marks that overlap by less than a sample meet in the pause like marks that touch"
+        why: >
+          Marks are times, and two that a recogniser meant to be one can come back a hair
+          apart either way. Counted in samples they are one edge, and it moves to the
+          middle of the pause it lies in as any shared edge does.
+        sample_rate: 1000
+        waveform:
+          - {level: 0.5, seconds: 0.20}
+          - {level: 0.001, seconds: 0.30}
+          - {level: 0.5, seconds: 0.20}
+        spans:
+          - {start: 0.00, end: 0.3000001}
+          - {start: 0.30, end: 0.70}
+        want:
+          - {word: 0, end: 0.35}
+          - {word: 1, start: 0.35}
+
+      - name: "a cut in a quiet too short to be a pause stays where it is"
+        why: >
+          Quiet shorter than a pause is the stop before a consonant inside the next
+          word, and its middle is not between the two words.
+        sample_rate: 1000
+        waveform:
+          - {level: 0.5, seconds: 0.30}
+          - {level: 0.001, seconds: 0.10}
+          - {level: 0.5, seconds: 0.30}
+        spans:
+          - {start: 0.00, end: 0.40}
+          - {start: 0.40, end: 0.70}
+        want:
+          - {word: 0, end: 0.40}
+          - {word: 1, start: 0.40}
+
+      - name: "a cut in the middle of the pause stays there"
+        why: >
+          Run again over words it already cut, widening finds each cut where it put it.
+        sample_rate: 1000
+        waveform:
+          - {level: 0.5, seconds: 0.30}
+          - {level: 0.001, seconds: 0.40}
+          - {level: 0.5, seconds: 0.30}
+        spans:
+          - {start: 0.00, end: 0.50}
+          - {start: 0.50, end: 1.00}
+        want:
+          - {word: 0, end: 0.50}
+          - {word: 1, start: 0.50}

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.23.0
+
+### Changed
+- `widened` moves a cut two words share into the middle of the pause it lies in, not
+  only a cut inside a sound. A cut on the last quiet frame before the next word, or a
+  frame past the end of a pause, played the first sound of the next word with the
+  earlier one, or took the quiet opening of a word such as an `r` or `m` from it. A cut
+  counts as lying in a pause when it is no further from one than `least_widening`
+  (30 ms), and it stays put when the middle is closer than that. The move is bounded by
+  the middles of the two words, not by `hold_limit`. Two words whose timestamps leave a
+  gap inside one pause
+  also meet in its middle, rather than in the middle of the gap: running `widened`
+  again over its own output no longer moves those cuts.
+- No code change is needed to upgrade, but most cuts between words with a pause between
+  them move. Over 1,199 recordings of a lexical trainer in six languages, 9,828 cuts,
+  the cuts closer than 30 ms to speech fell from 1,147 to 77, and no cut moved into
+  sound.
+
 ## 0.22.1
 
 ### Fixed
