@@ -33,6 +33,81 @@ tests:
           - expected: [0, 2]
             heard: [0, 2]
 
+  - section: "Written words the recogniser ran into one"
+    cases:
+      - name: "three written words heard as one word with their very letters are one match"
+        why: >
+          A recogniser sometimes hears every word and writes them with no space
+          between: "a nurse at" comes back "anurseat". Nothing is missing from the
+          heard word and nothing is added to it, so no neighbouring word can be
+          swallowed, and the reader, who said all three, is told so.
+        expected: ["am", "a", "nurse", "at", "the"]
+        heard: ["am", "anurseat", "the"]
+        threshold: 0.6
+        want:
+          - expected: [1, 4]
+            heard: [1, 2]
+
+      - name: "a whole line heard as one word with its very letters is one match"
+        why: >
+          The run of words a recogniser writes as one has no length it keeps to: a
+          whole line said at speed can come back a single word. The letters say how
+          many written words it holds, so the run is not cut off at any count.
+        expected: ["Dobro", "jutro", "kako", "ste", "danas", "prijatelji", "moji"]
+        heard: ["Dobrojutrokakostedanasprijateljimoji"]
+        threshold: 0.6
+        want:
+          - expected: [0, 7]
+            heard: [0, 1]
+
+      - name: "a run heard without its marks is joined as a single word heard so would be"
+        why: >
+          A recogniser trained on plain Latin writes "covek" for "čovek", and a single
+          word is paired across that already. A run is no different: the caller's own
+          check of the spelling then says whether the marks were heard.
+        expected: ["ja", "sam", "čovek", "iz", "grada"]
+        heard: ["jasamcovekizgrada"]
+        threshold: 0.6
+        want:
+          - expected: [0, 5]
+            heard: [0, 1]
+
+      - name: "a run is not joined over a written numeral"
+        why: >
+          A numeral has no letters, so a heard word that leaves it out is missing
+          something the reader had to say, and it is not that run's very letters.
+        expected: ["in", "1999", "we", "met"]
+        heard: ["inwe", "met"]
+        threshold: 0.6
+        want_absent:
+          - expected: [0, 3]
+            heard: [0, 1]
+
+      - name: "a run joined into one word leaves the same word heard after it alone"
+        why: >
+          The run takes exactly its own letters, so the word said again after it is
+          matched on its own rather than drawn into the run.
+        expected: ["a", "nurse", "at", "a", "hospital"]
+        heard: ["anurseat", "a", "hospital"]
+        threshold: 0.6
+        want:
+          - expected: [0, 3]
+            heard: [0, 1]
+          - expected: [3, 4]
+            heard: [1, 2]
+
+      - name: "three written words heard as one word nearly alike are not joined"
+        why: >
+          Beyond a pair only the very letters join: "anursat" is near "a nurse at"
+          and still a different word, and joining on likeness over three words
+          would let one heard word stand for words the reader never said.
+        expected: ["am", "a", "nurse", "at", "the"]
+        heard: ["am", "anursat", "the"]
+        threshold: 0.6
+        want_absent:
+          - expected: [1, 4]
+            heard: [1, 2]
+
   - section: "A join has to be earned"
     cases:
       - name: "a join loose enough to swallow a whole word is refused"

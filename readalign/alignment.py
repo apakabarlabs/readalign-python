@@ -1,7 +1,7 @@
 from collections.abc import Callable
 
 from .rules import rules
-from .words import WordMatch, normalize, printed_parts, similarity
+from .words import WordMatch, fold, normalize, printed_parts, similarity
 
 Equivalent = Callable[[str, str, str | None], bool]
 
@@ -61,14 +61,22 @@ class Alignment:
 
     def joined_expected(self, row: int, column: int, span: int) -> float:
         parts = self.expected[row - span + 1 : row + 1]
+        if span > rules().vouched_join_span:
+            return 1.0 if self.spelled_out(parts, self.heard[column]) else float("-inf")
         if not self.joinable(parts) or not self.heard[column]:
             return rules().mismatch_penalty
         joined = "".join(parts)
         if self.vouched(joined, self.heard[column], self.preceding(row, span)):
             return 1.0
         if span > PAIR:
-            return float("-inf")
+            return 1.0 if self.spelled_out(parts, self.heard[column]) else float("-inf")
         return self.worth(similarity(joined, self.heard[column]), self.join_threshold)
+
+    def spelled_out(self, parts: list[str], heard: str) -> bool:
+        return self.joinable(parts) and bool(heard) and fold("".join(parts)) == fold(heard)
+
+    def joined_expected_spans(self, row: int, column: int) -> range:
+        return range(PAIR, min(row, max(rules().vouched_join_span, len(self.heard[column]))) + 1)
 
     def joined_pair(self, row: int, column: int) -> float:
         pair_written = self.expected[row - 1 : row + 1]
@@ -105,7 +113,7 @@ class Alignment:
                     if column >= span:
                         reached = score[row - 1][column - span]
                         best = max(best, reached + self.joined_heard(row - 1, column - 1, span))
-                for span in range(PAIR, min(row, rules().vouched_join_span) + 1):
+                for span in self.joined_expected_spans(row, column - 1):
                     best = max(
                         best,
                         score[row - span][column - 1] + self.joined_expected(row - 1, column - 1, span),
@@ -176,7 +184,7 @@ class Alignment:
         return next(
             (
                 span
-                for span in range(PAIR, min(row, rules().vouched_join_span) + 1)
+                for span in self.joined_expected_spans(row, column - 1)
                 if cell == score[row - span][column - 1] + self.joined_expected(row - 1, column - 1, span)
             ),
             None,

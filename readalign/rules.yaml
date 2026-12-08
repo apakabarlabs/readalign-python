@@ -27,7 +27,9 @@ join_span: 2
 
 # A work-level allowance may join a longer phrase, but likeness alone never may.
 # This reaches recogniser tokenisations such as "alchemy" -> "out to me" without
-# letting an unpatched reader swallow neighbouring words.
+# letting an unpatched reader swallow neighbouring words. A heard word that is the
+# written words' very letters joins however many of them it holds: nothing is
+# swallowed when nothing is missing.
 vouched_join_span: 6
 
 # Letters that open a syllable for the English weighting.
