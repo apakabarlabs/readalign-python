@@ -13,13 +13,18 @@
   say the same number: `4:30` and `4.30`, `1,000` and `1000`.
 - `Numerals.reads(token, words)` and `Numerals.agree(written, said)` answer the same
   question for one token, for a caller that decides what counts as said.
+- `is_figure`, `is_sign` and `is_punctuation` tell whether a character is a figure, a sign or a mark that a token with figures
+  keeps, for a tokenizer that cuts words the way this library reads them.
 
 ### Changed
-- `normalize` keeps figures and a punctuation mark between two of them: `34` stays `34`,
-  `2.5` stays `2.5`. A token with figures is no longer passed over as empty; it matches
+- `normalize` keeps figures, a punctuation mark between two of them and a currency sign,
+  `%` or `‰` touching them: `34` stays `34`, `2.5` stays `2.5`, `$12` stays `$12` and no
+  longer equals `12`. A token with figures is no longer passed over as empty; it matches
   only the same figures, or the words that say it, and never by likeness, so `1983` no
   longer pairs with `1985`.
 - `spoken` keeps a currency sign, `%` or `‰` touching figures: `$12,` is `$12`.
+- A token with figures matches words heard apart that, joined, are the token written
+  together, with or without `numerals`: `COVID-19` matches `COVID 19`.
 - No code change is needed to upgrade. Without `numerals`, a number heard in figures and
   printed in words is unmatched, as before; figures heard for the same printed figures
   now match where they were passed over. The Swift and Kotlin ports change the same way

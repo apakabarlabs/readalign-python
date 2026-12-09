@@ -58,6 +58,11 @@ class Alignment:
             return not has_figures(written) and fold(written) in said_readings.said
         return False
 
+    def written_together(self, parts: list[str], token: str) -> bool:
+        if not has_figures(token) and not any(has_figures(part) for part in parts):
+            return False
+        return bool(token) and all(parts) and fold("".join(parts)) == fold(token)
+
     def said(self, parts: list[str], readings: "Readings") -> bool:
         return self.joinable(parts) and fold("".join(parts)) in readings.said
 
@@ -79,6 +84,8 @@ class Alignment:
 
     def joined_heard(self, row: int, column: int, span: int) -> float:
         parts = self.heard[column - span + 1 : column + 1]
+        if self.written_together(parts, self.expected[row]):
+            return 1.0
         readings = self.expected_readings[row]
         if readings is not None:
             return 1.0 if self.said(parts, readings) else float("-inf")
@@ -95,6 +102,8 @@ class Alignment:
 
     def joined_expected(self, row: int, column: int, span: int) -> float:
         parts = self.expected[row - span + 1 : row + 1]
+        if self.written_together(parts, self.heard[column]):
+            return 1.0
         readings = self.heard_readings[column]
         if readings is not None:
             return 1.0 if self.said(parts, readings) else float("-inf")

@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 import pytest
+import yaml
 
 HERE = Path(__file__).parent
 ORIGIN = "https://raw.githubusercontent.com/apakabarlabs/readalign-swift/main/"
@@ -49,3 +50,22 @@ def test_every_case_file_here_is_one_of_the_shared_ones() -> None:
     listed = {here.name for _, here in SHARED}
     found = {path.name for path in (HERE / "cases").glob("*.yaml")}
     assert found <= listed, f"case files nothing checks: {sorted(found - listed)}"
+
+
+def test_every_way_of_saying_a_number_loads_as_written() -> None:
+    languages = yaml.safe_load((HERE.parent / "readalign" / "numbers.yaml").read_text(encoding="utf-8"))
+    for code, language in languages.items():
+        for key in ("numbers", "scales", "joins"):
+            for value, forms in (language.get(key) or {}).items():
+                assert type(value) is int, f"{code} {key}: {value!r} is not a number"
+                assert all(type(form) is str for form in forms), f"{code} {key} {value}: {forms!r}"
+        for key in ("marks", "signs"):
+            for mark, forms in (language.get(key) or {}).items():
+                assert all(type(form) is str for form in forms), f"{code} {key} {mark}: {forms!r}"
+        for key in ("one", "groups"):
+            assert all(type(form) is str for form in language.get(key) or []), f"{code} {key}"
+        ordinal = language.get("ordinal") or {}
+        for key in ("endings", "marks"):
+            assert all(type(form) is str for form in ordinal.get(key) or []), f"{code} ordinal {key}"
+        for value, stems in (ordinal.get("stems") or {}).items():
+            assert type(value) is int and all(type(stem) is str for stem in stems), f"{code} ordinal {value}"

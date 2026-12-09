@@ -5,7 +5,18 @@ from .pieces import UnevenPiecesError, cuts, heard, joined, pauses
 from .rules import rules
 from .silence import energy_frames, held, speech_level, speech_threshold, widened
 from .weighting import EnglishSyllableWeighting, EvenWeighting, SpeechWeighting
-from .words import RecognizedWord, WordMatch, WordSpan, fold, normalize, printed_parts, spoken
+from .words import (
+    RecognizedWord,
+    WordMatch,
+    WordSpan,
+    fold,
+    is_figure,
+    is_punctuation,
+    is_sign,
+    normalize,
+    printed_parts,
+    spoken,
+)
 
 __version__ = "0.25.0"
 __all__ = [
@@ -24,6 +35,9 @@ __all__ = [
     "fold",
     "heard",
     "held",
+    "is_figure",
+    "is_punctuation",
+    "is_sign",
     "joined",
     "language_codes",
     "normalize",

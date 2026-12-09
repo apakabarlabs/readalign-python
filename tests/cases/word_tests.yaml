@@ -138,6 +138,16 @@ normalize:
     want: "feedst"
   - word: "world-without-end"
     want: "worldwithoutend"
+  # A sign touching a figure is said, so it stays, and two prices in different
+  # money are two different words.
+  - word: "$12,"
+    want: "$12"
+  - word: "12€"
+    want: "12€"
+  - word: "(10%)"
+    want: "10%"
+  - word: "-5"
+    want: "5"
   # A zero-width joiner is part of the word it joins, not punctuation between two
   # words: taking it out of a Persian or Devanagari word leaves a different word.
   # Where a language's letters are cut apart is not something each port may answer
@@ -154,13 +164,11 @@ normalize:
   - word: "\u0903"
     want: ""
   # A figure is said, so it is kept; so is the mark between two figures, since
-  # 2.5 and 25 are different numbers. Marks at the ends and signs are not.
+  # 2.5 and 25 are different numbers. Marks at the ends are not.
   - word: "34"
     want: "34"
   - word: "2.5"
     want: "2.5"
-  - word: "$12"
-    want: "12"
   - word: "12-hour"
     want: "12hour"
   - word: "90."
@@ -305,3 +313,8 @@ spoken:
       - {text: "$12", start: 1.0, end: 1.4}
       - {text: "10%", start: 1.5, end: 1.9}
       - {text: "500€", start: 2.0, end: 2.5}
+  - name: "a joiner at the end of a word goes with the other marks"
+    tokens:
+      - {text: "\u2581word\u200D", start: 3.0, end: 3.4}
+    equals:
+      - {text: "word", start: 3.0, end: 3.4}

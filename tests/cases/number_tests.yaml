@@ -66,6 +66,9 @@ tests:
       - {language: srp, figures: "25", words: "dvadeset peti", reads: true}
       - {language: srp, figures: "1900", words: "hiljadu devetstote", reads: true}
       - {language: srp, figures: "200", words: "dvestoti", reads: true}
+      - {language: eng, figures: "21st-century", words: "twenty-first century", reads: true}
+      - {language: eng, figures: "21st-century", words: "twenty-one st century", reads: false}
+      - {language: eng, figures: "2nd-largest", words: "second largest", reads: true}
 
   - section: "Marks between figures"
     cases:
@@ -86,6 +89,13 @@ tests:
       - {language: spa, figures: "1.5", words: "uno punto cinco", reads: true}
       - {language: spa, figures: "1.5", words: "quince", reads: false}
       - {language: spa, figures: "234.567", words: "doscientos treinta y cuatro mil quinientos sesenta y siete", reads: true}
+      - {language: eng, figures: "1,000.5", words: "one thousand point five", reads: true}
+      - {language: eng, figures: "$2,500.75", words: "two thousand five hundred point seventy-five dollars", reads: true}
+      - {language: spa, figures: "3.000,5", words: "tres mil coma cinco", reads: true}
+      - {language: eng, figures: "007", words: "oh oh seven", reads: true}
+      - {language: eng, figures: "007", words: "zero oh seven", reads: false}
+      - {language: eng, figures: "0.0.0", words: "zero point zero point zero", reads: true}
+      - {language: eng, figures: "0.0.0.0.0.0.0", words: "zero point zero point zero point zero point zero point zero point zero", reads: false}
 
   - section: "Signs"
     cases:
@@ -94,6 +104,7 @@ tests:
       - {language: spa, figures: "500€", words: "quinientos euros", reads: true}
       - {language: srp, figures: "10%", words: "deset posto", reads: true}
       - {language: eng, figures: "$12", words: "twelve pounds", reads: false}
+      - {language: eng, figures: "12€", words: "twelve dollars", reads: false}
 
   - section: "Letters beside figures"
     cases:
@@ -107,4 +118,6 @@ tests:
       - {language: spa, figures: "B2", words: "b dos", reads: true}
       - {language: spa, figures: "XIX", words: "diecinueve", reads: false}
       - {language: srp, figures: "50", words: "pedesetak", reads: false}
+      - {language: eng, figures: "1\u0301", words: "one", reads: false}
+      - {language: eng, figures: "1\uFE0F\u20E3", words: "one", reads: false}
       - {language: eng, figures: "1234567", words: "one million two hundred thirty-four thousand five hundred sixty-seven", reads: false}

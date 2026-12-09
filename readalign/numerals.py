@@ -4,13 +4,15 @@ from pathlib import Path
 
 import yaml
 
-from .words import fold, has_figures, is_figure, is_punctuation, is_sign, normalize
+from .words import clusters, fold, has_figures, is_figure, is_punctuation, is_sign, normalize
 
 HUNDRED = 100
 THOUSAND = 1000
 YEARS_END = 10_000
 GROUP_SIZE = 3
 PAUSE = "|"
+MOST_READINGS = 100_000
+PAIR = 2
 
 
 @dataclass(frozen=True)
@@ -53,7 +55,7 @@ def count(form: str) -> int:
     return len(form.split())
 
 
-def _figures_in(characters: str, index: int) -> tuple[tuple[str, ...], tuple[str, ...], int]:
+def _figures_in(characters: list[str], index: int) -> tuple[tuple[str, ...], tuple[str, ...], int]:
     groups = [""]
     marks: list[str] = []
     while index < len(characters):
@@ -69,7 +71,8 @@ def _figures_in(characters: str, index: int) -> tuple[tuple[str, ...], tuple[str
     return tuple(groups), tuple(marks), index
 
 
-def runs(token: str) -> list[Run] | None:
+def runs(word: str) -> list[Run] | None:
+    token = clusters(word)
     found: list[Run] = []
     pending_sign: str | None = None
     letters = ""
@@ -98,6 +101,8 @@ def runs(token: str) -> list[Run] | None:
         if is_sign(character) and index + 1 < len(token) and is_figure(token[index + 1]):
             close_letters()
             pending_sign = character
+        elif not plain(character):
+            close_letters()
         else:
             letters += character
         index += 1
@@ -182,7 +187,7 @@ class Numerals:
                     ordinal_only = True
                     index += 1
                 options = self._number(run, ordinal_only=ordinal_only)
-                if options is None:
+                if options is None or len(options) > MOST_READINGS:
                     return None
             else:
                 options = [Saying("", run, 0, 1)]
@@ -191,6 +196,8 @@ class Numerals:
                 for before in sayings
                 for option in options
             }
+            if len(sayings) > MOST_READINGS:
+                return None
             index += 1
         if not sayings:
             return None
@@ -202,8 +209,11 @@ class Numerals:
             cardinal |= self._figures(run.groups[0])
         else:
             cardinal |= self._grouped(run) or set()
-            cardinal |= self._marked(run) or set()
-        if not cardinal:
+            marked, grouped_then_marked = self._marked(run), self._grouped_then_marked(run)
+            if marked is None or grouped_then_marked is None:
+                return None
+            cardinal |= marked | grouped_then_marked
+        if not cardinal or len(cardinal) > MOST_READINGS:
             return None
         said: list[Saying] = []
         if self.ordinal is not None:
@@ -245,11 +255,24 @@ class Numerals:
             return None
         return self._figures("".join(run.groups))
 
+    def _grouped_then_marked(self, run: Figures) -> set[Saying] | None:
+        last = run.marks[-1]
+        if len(run.marks) < PAIR or self.groups is None or last in self.groups or last not in (self.marks or {}):
+            return set()
+        grouped = self._grouped(Figures(run.groups[:-1], run.marks[:-1], None))
+        if grouped is None:
+            return set()
+        return self._marked_after(grouped, (last,), run.groups[-1:])
+
     def _marked(self, run: Figures) -> set[Saying] | None:
         if self.marks is None or not all(mark in self.marks for mark in run.marks):
-            return None
-        sayings = self._figures(run.groups[0])
-        for mark, group in zip(run.marks, run.groups[1:], strict=True):
+            return set()
+        return self._marked_after(self._figures(run.groups[0]), run.marks, run.groups[1:])
+
+    def _marked_after(self, start: set[Saying], marks: tuple[str, ...], groups: tuple[str, ...]) -> set[Saying] | None:
+        assert self.marks is not None
+        sayings = start
+        for mark, group in zip(marks, groups, strict=True):
             forms = self.marks[mark]
             after = self._figures(group)
             following: set[Saying] = set()
@@ -267,6 +290,8 @@ class Numerals:
                         )
                 if "" in forms and set(group) == {"0"}:
                     following.add(saying)
+                if len(following) > MOST_READINGS:
+                    return None
             sayings = following
         return sayings
 
@@ -274,19 +299,19 @@ class Numerals:
         zeros = len(digits) - len(digits.lstrip("0"))
         leading = min(zeros, len(digits) - 1)
         rest = digits[leading:]
-        value = int(rest)
-        if value >= self.limit:
+        if len(rest) > len(str(self.limit)) or int(rest) >= self.limit:
             return set()
+        value = int(rest)
         sayings = set(self.cardinal(value))
         if self.pairs and HUNDRED <= value < YEARS_END and len(rest) >= GROUP_SIZE:
             sayings |= set(self._pairs(rest))
-        for _ in range(leading):
-            sayings = {
-                Saying(plain(form) + saying.head, saying.last, saying.value, count(form) + saying.words)
-                for saying in sayings
-                for form in self.numbers.get(0, [])
-            }
-        return sayings
+        if not leading:
+            return sayings
+        return {
+            Saying(plain(form) * leading + saying.head, saying.last, saying.value, count(form) * leading + saying.words)
+            for saying in sayings
+            for form in self.numbers.get(0, [])
+        }
 
     def _pairs(self, digits: str) -> list[Saying]:
         head, tail = digits[:-2], digits[-2:]

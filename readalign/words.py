@@ -64,7 +64,8 @@ PERCENT_SIGNS = frozenset("%‰")
 
 
 def is_figure(character: str) -> bool:
-    return "0" <= character <= "9"
+    """Whether this is one of the figures 0 to 9, the only digits a number is read from."""
+    return len(character) == 1 and "0" <= character <= "9"
 
 
 def has_figures(word: str) -> bool:
@@ -72,11 +73,13 @@ def has_figures(word: str) -> bool:
 
 
 def is_sign(character: str) -> bool:
-    return unicodedata.category(character) == "Sc" or character in PERCENT_SIGNS
+    """Whether this is a sign that stays in a token beside figures: a currency sign, % or ‰."""
+    return len(character) == 1 and (unicodedata.category(character) == "Sc" or character in PERCENT_SIGNS)
 
 
 def is_punctuation(character: str) -> bool:
-    return unicodedata.category(character).startswith("P") and character not in PERCENT_SIGNS
+    """Whether this is a mark that stays in a token between two figures, as in 4.30."""
+    return len(character) == 1 and unicodedata.category(character).startswith("P") and character not in PERCENT_SIGNS
 
 
 def letters(word: str) -> list[str]:
@@ -88,14 +91,18 @@ def normalize(word: str) -> str:
     found = clusters(unicodedata.normalize("NFC", word).lower())
 
     def figure_at(index: int) -> bool:
-        return 0 <= index < len(found) and len(found[index]) == 1 and is_figure(found[index])
+        return 0 <= index < len(found) and is_figure(found[index])
+
+    def sign_at(index: int) -> bool:
+        return is_sign(found[index]) and (figure_at(index - 1) or figure_at(index + 1))
 
     return "".join(
         cluster
         for index, cluster in enumerate(found)
         if is_letter(cluster)
         or figure_at(index)
-        or (figure_at(index - 1) and figure_at(index + 1) and len(cluster) == 1 and is_punctuation(cluster))
+        or sign_at(index)
+        or (figure_at(index - 1) and figure_at(index + 1) and is_punctuation(cluster))
     )
 
 
