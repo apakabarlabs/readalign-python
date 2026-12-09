@@ -137,7 +137,7 @@ assert spans[1].start == 1.0
 ## Install
 
 ```
-pip install git+https://github.com/apakabarlabs/readalign-python@v0.17.0
+pip install git+https://github.com/apakabarlabs/readalign-python@v0.25.0
 ```
 
 Not on PyPI yet, so a consumer takes it from the tag.
