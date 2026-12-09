@@ -5,8 +5,10 @@
 ### Added
 - `Numerals(language)` says how a language says a number, from `numbers.yaml`, shared by
   every port; `eng`, `spa` and `srp` are there. `Numerals.of(code)` answers `None` for a
-  language that is not, and `language_codes()` lists those that are.
-- `pair`, `align` and `match` take `numerals`. With it, a token with figures matches the
+  language that is not, while `Numerals(code)` raises `KeyError` for it, and
+  `language_codes()` lists those that are.
+  Languages are named by their ISO 639-3 codes; `srp` is Serbian in Latin script.
+- `pair` and `align` take `numerals`. With it, a token with figures matches the
   words that say it, on either side and however many words they take: `34` matches
   `thirty-four`, `1996` matches `mil novecientos noventa y seis`, `21st` matches
   `twenty-first`, `$12` matches `twelve dollars`. Two tokens with figures match when they
@@ -25,11 +27,22 @@
 - `spoken` keeps a currency sign, `%` or `‰` touching figures: `$12,` is `$12`.
 - A token with figures matches words heard apart that, joined, are the token written
   together, with or without `numerals`: `COVID-19` matches `COVID 19`.
+- A heard word is asked against as many written words as it has characters, counted
+  as every word is compared and no longer as code points, so all three ports give the
+  same alignment where a word has combining marks or letters outside the Basic
+  Multilingual Plane.
+- A word that mixes letters and figures matches only the same word, with or without
+  numerals: `COVID-19` no longer matches a heard `COVID`, nor `B2` a heard `B`.
+- `equivalent` is given words normalised the new way, with figures, signs and marks
+  between figures kept, and is not asked about a run joined for a token with figures: a
+  patch keyed `covid` for `COVID-19` no longer applies.
+- `spoken` keeps combining marks at the end of a word, as the Swift port already did:
+  `है` keeps its vowel sign.
 - No code change is needed to upgrade. Without `numerals`, a number heard in figures and
   printed in words is unmatched, as before, and a number with a sign no longer matches the
   same figures without it; figures heard for the same printed figures
   now match where they were passed over. The Swift and Kotlin ports change the same way
-  in 0.25.0.
+  in 0.25.0; Kotlin's `align` takes the numerals inside `language: SpokenLanguage`.
 
 ## 0.24.0
 

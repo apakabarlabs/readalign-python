@@ -2,7 +2,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from .rules import rules
-from .words import WordMatch, fold, has_figures, normalize, printed_parts, similarity
+from .words import WordMatch, clusters, fold, has_figures, normalize, printed_parts, similarity
 
 if TYPE_CHECKING:
     from .numerals import Numerals, Readings
@@ -126,7 +126,7 @@ class Alignment:
     def joined_expected_spans(self, row: int, column: int) -> range:
         readings = self.heard_readings[column]
         longest = readings.longest if readings is not None else 0
-        return range(PAIR, min(row, max(rules().vouched_join_span, len(self.heard[column]), longest)) + 1)
+        return range(PAIR, min(row, max(rules().vouched_join_span, len(clusters(self.heard[column])), longest)) + 1)
 
     def joined_pair(self, row: int, column: int) -> float:
         pair_written = self.expected[row - 1 : row + 1]
@@ -145,7 +145,7 @@ class Alignment:
     def considered_spans(self, row: int) -> range:
         readings = self.expected_readings[row]
         longest = readings.longest if readings is not None else 0
-        figures = len(self.expected[row]) if has_figures(self.expected[row]) else 0
+        figures = len(clusters(self.expected[row])) if has_figures(self.expected[row]) else 0
         return range(PAIR, max(self.spans(row), rules().vouched_join_span, longest, figures) + 1)
 
     def scores(self) -> list[list[float]]:

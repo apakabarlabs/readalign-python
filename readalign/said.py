@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 PAUSE = "|"
 
@@ -29,7 +29,14 @@ class Either:
     options: tuple[Said, ...]
 
 
-Said = Word | Pause | All | Either
+@dataclass(frozen=True)
+class Ordinal:
+    said: Said
+    stems: dict[int, tuple[str, ...]] = field(hash=False)
+    endings: tuple[str, ...]
+
+
+Said = Word | Pause | All | Either | Ordinal
 
 NOTHING = All(())
 
@@ -43,11 +50,37 @@ def either(options: list[Said]) -> Said | None:
 def can_be_nothing(said: Said) -> bool:
     if isinstance(said, Word):
         return not said.text
-    if isinstance(said, Pause):
+    if isinstance(said, (Pause, Ordinal)):
         return False
     if isinstance(said, All):
         return all(can_be_nothing(part) for part in said.parts)
     return any(can_be_nothing(option) for option in said.options)
+
+
+def ending(parts: tuple[Said, ...]) -> list[bool]:
+    after = True
+    found = [False] * len(parts)
+    for index in reversed(range(len(parts))):
+        found[index] = after
+        after = after and can_be_nothing(parts[index])
+    return found
+
+
+def ordinal_longest(said: Said) -> int | None:
+    if isinstance(said, Word):
+        return said.words if said.text else None
+    if isinstance(said, (Pause, Ordinal)):
+        return None
+    if isinstance(said, Either):
+        return max((made for made in map(ordinal_longest, said.options) if made is not None), default=None)
+    best: int | None = None
+    before = 0
+    for part, last in zip(said.parts, ending(said.parts), strict=True):
+        made = ordinal_longest(part) if last else None
+        if made is not None:
+            best = max(best or 0, before + made)
+        before += longest(part)
+    return best
 
 
 def longest(said: Said) -> int:
@@ -55,6 +88,8 @@ def longest(said: Said) -> int:
         return said.words
     if isinstance(said, Pause):
         return 0
+    if isinstance(said, Ordinal):
+        return ordinal_longest(said.said) or 0
     if isinstance(said, All):
         return sum(longest(part) for part in said.parts)
     return max((longest(option) for option in said.options), default=0)
@@ -89,10 +124,31 @@ class Automaton:
                 reached = self._build(part, reached)
             return reached
         joined = self._state()
+        if isinstance(said, Ordinal):
+            self._build_ordinal(said.said, said, start, joined)
+            return joined
         for option in said.options:
             reached = self._build(option, start)
             self.steps[reached].append((None, joined))
         return joined
+
+    def _build_ordinal(self, said: Said, ordinal: Ordinal, start: int, end: int) -> None:
+        if isinstance(said, Word):
+            if not said.text:
+                return
+            for stem in ordinal.stems.get(said.value, (said.text,)):
+                for made in ordinal.endings:
+                    self.steps[self._chain(stem + made, start)].append((None, end))
+        elif isinstance(said, Either):
+            for option in said.options:
+                self._build_ordinal(option, ordinal, start, end)
+        elif isinstance(said, All):
+            reached = start
+            for index, (part, last) in enumerate(zip(said.parts, ending(said.parts), strict=True)):
+                if last:
+                    self._build_ordinal(part, ordinal, reached, end)
+                if index < len(said.parts) - 1:
+                    reached = self._build(part, reached)
 
     def _closure(self, states: set[int]) -> set[int]:
         found = set(states)

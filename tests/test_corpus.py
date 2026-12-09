@@ -373,6 +373,11 @@ def test_reads_as_the_corpus_says(case: dict) -> None:
     assert Numerals(case["language"]).reads(case["figures"], case["words"]) == case["reads"]
 
 
+def test_an_ordinal_with_thousands_of_unsaid_groups_reads() -> None:
+    token = "1" + ":00" * 3000 + "th"
+    assert Numerals("eng").reads(token, "first")
+
+
 @pytest.mark.parametrize("code", language_codes())
 def test_every_language_says_every_number_up_to_its_limit(code: str) -> None:
     numerals = Numerals(code)

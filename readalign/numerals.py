@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 
-from .said import NOTHING, All, Automaton, Either, Pause, Said, Word, can_be_nothing, either, longest
+from .said import NOTHING, All, Automaton, Either, Ordinal, Pause, Said, Word, either, longest, ordinal_longest
 from .words import clusters, fold, has_figures, is_figure, is_punctuation, is_sign, normalize
 
 HUNDRED = 100
@@ -218,34 +218,10 @@ class Numerals:
 
     def _ordinal(self, said: Said) -> Said | None:
         assert self.ordinal is not None
-        if isinstance(said, Word):
-            if not said.text:
-                return None
-            listed = (self.ordinal.get("stems") or {}).get(said.value)
-            stems = [plain(stem) for stem in listed] if listed is not None else [said.text]
-            return Either(
-                tuple(
-                    Word(stem + plain(ending), said.words, said.value)
-                    for stem in stems
-                    for ending in self.ordinal["endings"]
-                )
-            )
-        if isinstance(said, Pause):
+        if ordinal_longest(said) is None:
             return None
-        if isinstance(said, Either):
-            return either([made for made in map(self._ordinal, said.options) if made is not None])
-        if not said.parts:
-            return None
-        before, last = said.parts[:-1], said.parts[-1]
-        options: list[Said] = []
-        made = self._ordinal(last)
-        if made is not None:
-            options.append(All((*before, made)))
-        if can_be_nothing(last):
-            earlier = self._ordinal(All(before))
-            if earlier is not None:
-                options.append(earlier)
-        return either(options)
+        stems = {value: tuple(map(plain, forms)) for value, forms in (self.ordinal.get("stems") or {}).items()}
+        return Ordinal(said, stems, tuple(map(plain, self.ordinal["endings"])))
 
     def _grouped(self, groups: tuple[str, ...], marks: tuple[str, ...]) -> Said | None:
         if (

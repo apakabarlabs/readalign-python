@@ -187,6 +187,7 @@ srp:
   groups: ["."]
   ordinal:
     stems:
+      0: [nult]
       1: [prv]
       2: [drug]
       3: [treć]
@@ -203,7 +204,7 @@ srp:
       800: [osamstot]
       900: [devetstot]
       1000: [hiljadit]
-    endings: [i, a, e, o, og, oga, om, ome, omu, oj, u, ih, im, ima]
+    endings: [i, a, e, o, og, oga, om, ome, omu, eg, ega, em, emu, oj, u, ih, im, ima]
     marks: [""]
   signs:
     "€": [evra, evro, eura, euro]

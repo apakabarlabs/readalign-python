@@ -66,6 +66,9 @@ tests:
       - {language: srp, figures: "25", words: "dvadeset peti", reads: true}
       - {language: srp, figures: "1900", words: "hiljadu devetstote", reads: true}
       - {language: srp, figures: "200", words: "dvestoti", reads: true}
+      - {language: srp, figures: "3", words: "trećeg", reads: true}
+      - {language: srp, figures: "23", words: "dvadeset trećem", reads: true}
+      - {language: srp, figures: "0", words: "nulti", reads: true}
       - {language: eng, figures: "21st-century", words: "twenty-first century", reads: true}
       - {language: eng, figures: "21st-century", words: "twenty-one st century", reads: false}
       - {language: eng, figures: "2nd-largest", words: "second largest", reads: true}
