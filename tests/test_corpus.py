@@ -4,6 +4,7 @@ from collections.abc import Callable, Sequence
 import pytest
 
 from readalign.aligner import align, fill, match, pair
+from readalign.numerals import Numerals, language_codes
 from readalign.pieces import UnevenPiecesError, cuts, heard, joined, pauses
 from readalign.rules import rules
 from readalign.silence import energy_frames, held, speech_level, widened
@@ -99,7 +100,9 @@ def test_pairs_as_the_corpus_says(case: dict) -> None:
     name = case["name"]
     assert asserts_something(case, "want", "want_absent"), f"{name}: asserts nothing"
 
-    matches = pair(case["expected"], case["heard"], case["threshold"], patch_from(case))
+    language = case.get("language")
+    numerals = Numerals(language) if language is not None else None
+    matches = pair(case["expected"], case["heard"], case["threshold"], patch_from(case), numerals)
 
     def made(wanted: dict) -> bool:
         return any(
@@ -355,3 +358,27 @@ def test_answers_nothing_when_no_trim_brings_words_back() -> None:
 
     assert words == []
     assert len(asked) == 1 + len(rules().ask_again_trims)
+
+
+def number_cases() -> list[dict]:
+    return cases("number_tests.yaml")
+
+
+@pytest.mark.parametrize(
+    "case",
+    number_cases(),
+    ids=[f"{case['language']} {case['figures']} {case['words']}" for case in number_cases()],
+)
+def test_reads_as_the_corpus_says(case: dict) -> None:
+    assert Numerals(case["language"]).reads(case["figures"], case["words"]) == case["reads"]
+
+
+@pytest.mark.parametrize("code", language_codes())
+def test_every_language_says_every_number_up_to_its_limit(code: str) -> None:
+    numerals = Numerals(code)
+    for value in range(0, numerals.limit, 997):
+        assert numerals.cardinal(value), f"{code} {value}"
+
+
+def test_a_language_not_listed_has_no_numerals() -> None:
+    assert Numerals.of("xxx") is None

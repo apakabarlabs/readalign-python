@@ -60,13 +60,43 @@ def clusters(word: str) -> list[str]:
     return found
 
 
+PERCENT_SIGNS = frozenset("%‰")
+
+
+def is_figure(character: str) -> bool:
+    return "0" <= character <= "9"
+
+
+def has_figures(word: str) -> bool:
+    return any(is_figure(character) for character in word)
+
+
+def is_sign(character: str) -> bool:
+    return unicodedata.category(character) == "Sc" or character in PERCENT_SIGNS
+
+
+def is_punctuation(character: str) -> bool:
+    return unicodedata.category(character).startswith("P") and character not in PERCENT_SIGNS
+
+
 def letters(word: str) -> list[str]:
     lowered = unicodedata.normalize("NFC", word).lower()
     return [cluster for cluster in clusters(lowered) if is_letter(cluster)]
 
 
 def normalize(word: str) -> str:
-    return "".join(letters(word))
+    found = clusters(unicodedata.normalize("NFC", word).lower())
+
+    def figure_at(index: int) -> bool:
+        return 0 <= index < len(found) and len(found[index]) == 1 and is_figure(found[index])
+
+    return "".join(
+        cluster
+        for index, cluster in enumerate(found)
+        if is_letter(cluster)
+        or figure_at(index)
+        or (figure_at(index - 1) and figure_at(index + 1) and len(cluster) == 1 and is_punctuation(cluster))
+    )
 
 
 def printed_parts(word: str) -> int:
@@ -117,11 +147,19 @@ def spoken(tokens: Sequence[RecognizedWord]) -> list[RecognizedWord]:
 
 def _trimmed(word: RecognizedWord) -> RecognizedWord | None:
     text = word.text
-    while text and not text[0].isalnum():
-        text = text[1:]
-    while text and not text[-1].isalnum():
-        text = text[:-1]
-    return RecognizedWord(text=text, start=word.start, end=word.end) if text else None
+
+    def stays(index: int, neighbour: int) -> bool:
+        character = text[index]
+        if character.isalnum():
+            return True
+        return is_sign(character) and 0 <= neighbour < len(text) and is_figure(text[neighbour])
+
+    start, end = 0, len(text)
+    while start < end and not stays(start, start + 1):
+        start += 1
+    while end > start and not stays(end - 1, end - 2):
+        end -= 1
+    return RecognizedWord(text=text[start:end], start=word.start, end=word.end) if start < end else None
 
 
 def fold(word: str) -> str:

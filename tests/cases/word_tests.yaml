@@ -153,6 +153,23 @@ normalize:
     want: "a\u0903"
   - word: "\u0903"
     want: ""
+  # A figure is said, so it is kept; so is the mark between two figures, since
+  # 2.5 and 25 are different numbers. Marks at the ends and signs are not.
+  - word: "34"
+    want: "34"
+  - word: "2.5"
+    want: "2.5"
+  - word: "$12"
+    want: "12"
+  - word: "12-hour"
+    want: "12hour"
+  - word: "90."
+    want: "90"
+  - word: "B2"
+    want: "b2"
+  # Only 0 to 9 are figures; other digits are not letters either.
+  - word: "\u0663\u0664"
+    want: ""
 
 similarity:
   # Likeness is measured with the marks taken off. A recogniser trained on plain
@@ -278,3 +295,13 @@ spoken:
     tokens:
       - {text: "▁,", start: 5.0, end: 5.1}
     equals: []
+  - name: "a sign touching figures stays with them and other marks at the ends go"
+    tokens:
+      - {text: "▁$12,", start: 1.0, end: 1.4}
+      - {text: "▁10%.", start: 1.5, end: 1.9}
+      - {text: "▁(500€)", start: 2.0, end: 2.5}
+      - {text: "▁$", start: 2.6, end: 2.7}
+    equals:
+      - {text: "$12", start: 1.0, end: 1.4}
+      - {text: "10%", start: 1.5, end: 1.9}
+      - {text: "500€", start: 2.0, end: 2.5}

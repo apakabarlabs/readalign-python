@@ -19,6 +19,7 @@ TIMEOUT = 10
 # than when somebody remembers to write a test for it.
 SHARED = [
     ("Sources/ReadAlign/Resources/rules.yaml", HERE.parent / "readalign" / "rules.yaml"),
+    ("Sources/ReadAlign/Resources/numbers.yaml", HERE.parent / "readalign" / "numbers.yaml"),
     *[
         (f"Tests/ReadAlignTests/Resources/{name}", HERE / "cases" / name)
         for name in (
@@ -26,6 +27,7 @@ SHARED = [
             "fill_tests.yaml",
             "hold_tests.yaml",
             "match_tests.yaml",
+            "number_tests.yaml",
             "pair_tests.yaml",
             "piece_tests.yaml",
             "widen_tests.yaml",

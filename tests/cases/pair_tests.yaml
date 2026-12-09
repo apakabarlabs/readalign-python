@@ -259,3 +259,101 @@ tests:
         want:
           - expected: [1, 2]
             heard: [1, 3]
+
+  - section: "Numbers in figures on one side and in words on the other"
+    cases:
+      - name: "a number heard in figures matches the one word printed for it"
+        language: eng
+        expected: ["I", "am", "thirty-four", "years", "old"]
+        heard: ["I", "am", "34", "years", "old"]
+        threshold: 0.6
+        want:
+          - expected: [2, 3]
+            heard: [2, 3]
+
+      - name: "a number heard in figures matches the run of words printed for it"
+        why: >
+          A recogniser writes the year in four figures, and the text prints the five
+          words it is said in. Matched as a run, they are all said; matched word by
+          word, none of them is.
+        language: spa
+        expected: ["Nací", "en", "mil", "novecientos", "noventa", "y", "seis", "en", "Dakar"]
+        heard: ["Nací", "en", "1996", "en", "Dakar"]
+        threshold: 0.6
+        want:
+          - expected: [2, 7]
+            heard: [2, 3]
+          - expected: [7, 8]
+            heard: [3, 4]
+
+      - name: "a number printed in words matches the figures it was heard as"
+        language: srp
+        expected: ["slušam", "srpski", "rok", "iz", "devedesetih", "dok", "radim"]
+        heard: ["slušam", "srbski", "rok", "is", "90.", "do", "kradim"]
+        threshold: 0.6
+        want:
+          - expected: [4, 5]
+            heard: [4, 5]
+
+      - name: "a number is matched however many words it takes to say"
+        why: >
+          Nine words are longer than any run likeness alone may join, and the
+          figures are still the reading of all nine.
+        language: spa
+        expected: ["pagué", "doscientos", "treinta", "y", "cuatro", "mil", "quinientos", "sesenta", "y", "siete", "pesos"]
+        heard: ["pagué", "234.567", "pesos"]
+        threshold: 0.6
+        want:
+          - expected: [1, 10]
+            heard: [1, 2]
+
+      - name: "figures with a mark between them are not the same figures without it"
+        language: eng
+        expected: ["it", "took", "2.5", "hours"]
+        heard: ["it", "took", "25", "hours"]
+        threshold: 0.6
+        want_absent:
+          - expected: [2, 3]
+            heard: [2, 3]
+
+      - name: "figures written two ways match when they say the same number"
+        why: >
+          Parakeet writes the time it hears as 4.30 and the text prints 4:30; both
+          are four thirty.
+        language: eng
+        expected: ["by", "4:30", "and", "1,000", "fish"]
+        heard: ["by", "4.30", "and", "1000", "fish"]
+        threshold: 0.6
+        want:
+          - expected: [1, 2]
+            heard: [1, 2]
+          - expected: [3, 4]
+            heard: [3, 4]
+
+      - name: "a mark said as nothing still parts the numbers either side of it"
+        why: >
+          With the point unsaid 1.05 is one oh five, and so is 105 said as a pair;
+          they are still a price and a count, not one number.
+        language: eng
+        expected: ["it", "costs", "1.05"]
+        heard: ["it", "costs", "105"]
+        threshold: 0.6
+        want_absent:
+          - expected: [2, 3]
+            heard: [2, 3]
+
+      - name: "figures alike in most places are still different numbers"
+        expected: ["born", "in", "1983"]
+        heard: ["born", "in", "1985"]
+        threshold: 0.6
+        want_absent:
+          - expected: [2, 3]
+            heard: [2, 3]
+
+      - name: "with no language, figures match only the same figures"
+        expected: ["I", "am", "thirty-four", "years", "old"]
+        heard: ["I", "am", "34", "years", "old"]
+        threshold: 0.6
+        want_absent:
+          - expected: [2, 3]
+            heard: [2, 3]

@@ -16,6 +16,7 @@ This is a Python port of [readalign-swift](https://github.com/apakabarlabs/reada
 - **One written word heard as several**, and **several written words heard as one**.
 - **A word nobody said.** A gap costs less than a bad pair, so a false start or an `um` is passed over instead of being pushed into a neighbouring word.
 - **A run of words the recogniser dropped.** Their time is shared across the gap they left, by speech weight.
+- **A number in figures on one side and in words on the other.** `34` against `thirty-four`, `1996` against `mil novecientos noventa y seis`, given the language: `pair(..., numerals=Numerals("spa"))`. How each language says a number is `numbers.yaml`, synced from the Swift library, whose README describes it under "Numbers".
 
 ## Use
 

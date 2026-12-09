@@ -1,0 +1,110 @@
+# Whether a token with figures in it reads as the words printed for it, in a
+# language. Taken from what Parakeet wrote for phrases read aloud in the courses that
+# use this library, and from the ways a number is said that those phrases print.
+#
+# `figures` is the token as the recogniser or the text wrote it, `words` the run on
+# the other side as printed. `reads` is the answer.
+tests:
+  - section: "A number in one word or several"
+    cases:
+      - {language: eng, figures: "34", words: "thirty-four", reads: true}
+      - {language: eng, figures: "6", words: "six", reads: true}
+      - {language: eng, figures: "200", words: "two hundred", reads: true}
+      - {language: eng, figures: "105", words: "one hundred and five", reads: true}
+      - {language: eng, figures: "105", words: "a hundred and five", reads: true}
+      - {language: eng, figures: "150", words: "a hundred fifty", reads: true}
+      - {language: eng, figures: "1000", words: "one thousand", reads: true}
+      - {language: eng, figures: "1000", words: "a thousand", reads: true}
+      - {language: spa, figures: "54", words: "cincuenta y cuatro", reads: true}
+      - {language: spa, figures: "24", words: "veinticuatro", reads: true}
+      - {language: spa, figures: "21", words: "veintiún", reads: true}
+      - {language: spa, figures: "100", words: "cien", reads: true}
+      - {language: spa, figures: "150", words: "ciento cincuenta", reads: true}
+      - {language: spa, figures: "500", words: "quinientos", reads: true}
+      - {language: srp, figures: "28", words: "dvadeset osam", reads: true}
+      - {language: srp, figures: "31", words: "trideset jednu", reads: true}
+      - {language: srp, figures: "104", words: "sto četiri", reads: true}
+      - {language: srp, figures: "1000", words: "hiljadu", reads: true}
+
+  - section: "A different number does not read"
+    cases:
+      - {language: eng, figures: "34", words: "thirty-five", reads: false}
+      - {language: eng, figures: "34", words: "thirty", reads: false}
+      - {language: eng, figures: "50", words: "sixty", reads: false}
+      - {language: srp, figures: "50", words: "šezdeset", reads: false}
+      - {language: eng, figures: "14", words: "fifteen", reads: false}
+      - {language: srp, figures: "1997", words: "hiljadu devetsto devedeset", reads: false}
+
+  - section: "Years"
+    cases:
+      - {language: eng, figures: "2013", words: "two thousand and thirteen", reads: true}
+      - {language: eng, figures: "2019", words: "two thousand nineteen", reads: true}
+      - {language: eng, figures: "2022", words: "twenty twenty-two", reads: true}
+      - {language: eng, figures: "2011", words: "twenty eleven", reads: true}
+      - {language: eng, figures: "1999", words: "nineteen ninety-nine", reads: true}
+      - {language: eng, figures: "1905", words: "nineteen oh five", reads: true}
+      - {language: eng, figures: "1900", words: "nineteen hundred", reads: true}
+      - {language: spa, figures: "1996", words: "mil novecientos noventa y seis", reads: true}
+      - {language: spa, figures: "2001", words: "dos mil uno", reads: true}
+      - {language: spa, figures: "2022", words: "dos mil veintidós", reads: true}
+      - {language: srp, figures: "2016", words: "dve hiljade šesnaeste", reads: true}
+      - {language: srp, figures: "2022", words: "dve hiljade dvadeset druge", reads: true}
+      - {language: srp, figures: "1997", words: "hiljadu devetsto devedeset sedmoj", reads: true}
+      - {language: srp, figures: "1997", words: "hiljadu devetsto devedeset sedme", reads: true}
+      - {language: spa, figures: "2019", words: "veinte diecinueve", reads: false}
+
+  - section: "Ordinals"
+    cases:
+      - {language: eng, figures: "18th", words: "eighteenth", reads: true}
+      - {language: eng, figures: "21st", words: "twenty-first", reads: true}
+      - {language: eng, figures: "21st", words: "twenty-one", reads: false}
+      - {language: eng, figures: "21", words: "twenty-first", reads: false}
+      - {language: srp, figures: "21", words: "dvadeset prvog", reads: true}
+      - {language: srp, figures: "15", words: "petnaeste", reads: true}
+      - {language: srp, figures: "26", words: "dvadeset šestog", reads: true}
+      - {language: srp, figures: "90", words: "devedesetih", reads: true}
+      - {language: srp, figures: "25", words: "dvadeset peti", reads: true}
+      - {language: srp, figures: "1900", words: "hiljadu devetstote", reads: true}
+      - {language: srp, figures: "200", words: "dvestoti", reads: true}
+
+  - section: "Marks between figures"
+    cases:
+      - {language: eng, figures: "4.30", words: "four-thirty", reads: true}
+      - {language: eng, figures: "430", words: "four-thirty", reads: true}
+      - {language: eng, figures: "4:05", words: "four oh five", reads: true}
+      - {language: eng, figures: "2.5", words: "two point five", reads: true}
+      - {language: srp, figures: "9,8", words: "devet zarez osam", reads: true}
+      - {language: spa, figures: "3.000", words: "tres mil", reads: true}
+      - {language: eng, figures: "1,000", words: "a thousand", reads: true}
+      - {language: srp, figures: "9,8", words: "devet osam", reads: false}
+      - {language: eng, figures: "4:00", words: "four", reads: true}
+      - {language: eng, figures: "05", words: "oh five", reads: true}
+      - {language: eng, figures: "0430", words: "oh four thirty", reads: true}
+      - {language: eng, figures: "1905", words: "nineteen five", reads: false}
+      - {language: spa, figures: "3.000", words: "tres", reads: false}
+      - {language: eng, figures: "24/7", words: "twenty-four seven", reads: false}
+      - {language: spa, figures: "1.5", words: "uno punto cinco", reads: true}
+      - {language: spa, figures: "1.5", words: "quince", reads: false}
+      - {language: spa, figures: "234.567", words: "doscientos treinta y cuatro mil quinientos sesenta y siete", reads: true}
+
+  - section: "Signs"
+    cases:
+      - {language: eng, figures: "$12", words: "twelve dollars", reads: true}
+      - {language: eng, figures: "$45", words: "forty-five", reads: false}
+      - {language: spa, figures: "500€", words: "quinientos euros", reads: true}
+      - {language: srp, figures: "10%", words: "deset posto", reads: true}
+      - {language: eng, figures: "$12", words: "twelve pounds", reads: false}
+
+  - section: "Letters beside figures"
+    cases:
+      - {language: eng, figures: "12-hour", words: "twelve-hour", reads: true}
+      - {language: eng, figures: "28-year-old", words: "twenty-eight-year-old", reads: true}
+      - {language: eng, figures: "12-hour", words: "twelve", reads: false}
+
+  - section: "What is not covered"
+    cases:
+      - {language: spa, figures: "B2", words: "be dos", reads: false}
+      - {language: spa, figures: "B2", words: "b dos", reads: true}
+      - {language: spa, figures: "XIX", words: "diecinueve", reads: false}
+      - {language: srp, figures: "50", words: "pedesetak", reads: false}
+      - {language: eng, figures: "1234567", words: "one million two hundred thirty-four thousand five hundred sixty-seven", reads: false}
