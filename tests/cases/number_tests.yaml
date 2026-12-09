@@ -95,7 +95,10 @@ tests:
       - {language: eng, figures: "007", words: "oh oh seven", reads: true}
       - {language: eng, figures: "007", words: "zero oh seven", reads: false}
       - {language: eng, figures: "0.0.0", words: "zero point zero point zero", reads: true}
-      - {language: eng, figures: "0.0.0.0.0.0.0", words: "zero point zero point zero point zero point zero point zero point zero", reads: false}
+      - {language: eng, figures: "0.0.0.0.0.0.0", words: "zero point zero point zero point zero point zero point zero point zero", reads: true}
+      - {language: srp, figures: "222222,22€", words: "dvjesta dvadeset dvije hiljade dvjesta dvadeset dva zarez dvadeset dva eura", reads: true}
+      - {language: srp, figures: "2222a2222", words: "dvije hiljade dvjesta dvadeset dva a dvije hiljade dvjesta dvadeset dva", reads: true}
+      - {language: eng, figures: "1999.1999.1999a1999.1999.1999", words: "nineteen ninety-nine point nineteen ninety-nine point nineteen ninety-nine a nineteen ninety-nine point nineteen ninety-nine point nineteen ninety-nine", reads: true}
 
   - section: "Signs"
     cases:

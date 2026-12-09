@@ -51,11 +51,11 @@ class Alignment:
             return True
         written_readings, said_readings = self.expected_readings[row], self.heard_readings[column]
         if written_readings is not None and said_readings is not None:
-            return not written_readings.parted.isdisjoint(said_readings.parted)
+            return written_readings.shares(said_readings)
         if written_readings is not None:
-            return not has_figures(said) and fold(said) in written_readings.said
+            return not has_figures(said) and written_readings.says(fold(said))
         if said_readings is not None:
-            return not has_figures(written) and fold(written) in said_readings.said
+            return not has_figures(written) and said_readings.says(fold(written))
         return False
 
     def written_together(self, parts: list[str], token: str) -> bool:
@@ -64,7 +64,7 @@ class Alignment:
         return bool(token) and all(parts) and fold("".join(parts)) == fold(token)
 
     def said(self, parts: list[str], readings: "Readings") -> bool:
-        return self.joinable(parts) and fold("".join(parts)) in readings.said
+        return self.joinable(parts) and readings.says(fold("".join(parts)))
 
     def vouched(self, written: str, said: str, after: str | None) -> bool:
         return self.equivalent is not None and self.equivalent(written, said, after)
@@ -145,7 +145,8 @@ class Alignment:
     def considered_spans(self, row: int) -> range:
         readings = self.expected_readings[row]
         longest = readings.longest if readings is not None else 0
-        return range(PAIR, max(self.spans(row), rules().vouched_join_span, longest) + 1)
+        figures = len(self.expected[row]) if has_figures(self.expected[row]) else 0
+        return range(PAIR, max(self.spans(row), rules().vouched_join_span, longest, figures) + 1)
 
     def scores(self) -> list[list[float]]:
         gap = rules().gap_penalty

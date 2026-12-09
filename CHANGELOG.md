@@ -26,7 +26,8 @@
 - A token with figures matches words heard apart that, joined, are the token written
   together, with or without `numerals`: `COVID-19` matches `COVID 19`.
 - No code change is needed to upgrade. Without `numerals`, a number heard in figures and
-  printed in words is unmatched, as before; figures heard for the same printed figures
+  printed in words is unmatched, as before, and a number with a sign no longer matches the
+  same figures without it; figures heard for the same printed figures
   now match where they were passed over. The Swift and Kotlin ports change the same way
   in 0.25.0.
 

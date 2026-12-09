@@ -152,21 +152,25 @@ def spoken(tokens: Sequence[RecognizedWord]) -> list[RecognizedWord]:
     return [trimmed for trimmed in (_trimmed(word) for word in words) if trimmed is not None]
 
 
+SAID_CATEGORIES = frozenset("LMN")
+
+
 def _trimmed(word: RecognizedWord) -> RecognizedWord | None:
-    text = word.text
+    found = [(point, is_figure(cluster)) for cluster in clusters(word.text) for point in cluster]
 
     def stays(index: int, neighbour: int) -> bool:
-        character = text[index]
-        if character.isalnum():
+        point = found[index][0]
+        if unicodedata.category(point)[0] in SAID_CATEGORIES:
             return True
-        return is_sign(character) and 0 <= neighbour < len(text) and is_figure(text[neighbour])
+        return is_sign(point) and 0 <= neighbour < len(found) and found[neighbour][1]
 
-    start, end = 0, len(text)
+    start, end = 0, len(found)
     while start < end and not stays(start, start + 1):
         start += 1
     while end > start and not stays(end - 1, end - 2):
         end -= 1
-    return RecognizedWord(text=text[start:end], start=word.start, end=word.end) if start < end else None
+    text = "".join(point for point, _ in found[start:end])
+    return RecognizedWord(text=text, start=word.start, end=word.end) if start < end else None
 
 
 def fold(word: str) -> str:

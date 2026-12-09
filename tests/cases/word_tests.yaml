@@ -313,6 +313,15 @@ spoken:
       - {text: "$12", start: 1.0, end: 1.4}
       - {text: "10%", start: 1.5, end: 1.9}
       - {text: "500€", start: 2.0, end: 2.5}
+  - name: "a sign does not stay beside a figure carrying a mark, and the mark stays"
+    tokens:
+      - {text: "\u2581$1\u0301", start: 4.0, end: 4.4}
+      - {text: "\u2581cafe\u0301", start: 4.5, end: 4.9}
+      - {text: "\u2581x\u00B2,", start: 5.0, end: 5.4}
+    equals:
+      - {text: "1\u0301", start: 4.0, end: 4.4}
+      - {text: "cafe\u0301", start: 4.5, end: 4.9}
+      - {text: "x\u00B2", start: 5.0, end: 5.4}
   - name: "a joiner at the end of a word goes with the other marks"
     tokens:
       - {text: "\u2581word\u200D", start: 3.0, end: 3.4}

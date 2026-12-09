@@ -1,40 +1,32 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
 import yaml
 
+from .said import NOTHING, All, Automaton, Either, Pause, Said, Word, can_be_nothing, either, longest
 from .words import clusters, fold, has_figures, is_figure, is_punctuation, is_sign, normalize
 
 HUNDRED = 100
 THOUSAND = 1000
 YEARS_END = 10_000
 GROUP_SIZE = 3
-PAUSE = "|"
-MOST_READINGS = 100_000
 PAIR = 2
 
 
-@dataclass(frozen=True)
-class Saying:
-    head: str
-    last: str
-    value: int
-    words: int
-
-    @property
-    def whole(self) -> str:
-        return self.head + self.last
-
-
-@dataclass(frozen=True)
 class Readings:
-    parted: frozenset[str]
-    longest: int
-    said: frozenset[str] = field(init=False)
+    """Every way a token may be said, checked against a run of words as it is read."""
 
-    def __post_init__(self) -> None:
-        object.__setattr__(self, "said", frozenset(reading.replace(PAUSE, "") for reading in self.parted))
+    def __init__(self, said: Said) -> None:
+        self.longest = longest(said)
+        self._parted = Automaton(said, keeping_pauses=True)
+        self._spoken = Automaton(said, keeping_pauses=False)
+
+    def says(self, words: str) -> bool:
+        return self._spoken.accepts(words)
+
+    def shares(self, other: "Readings") -> bool:
+        return self._parted.meets(other._parted)
 
 
 @dataclass(frozen=True)
@@ -153,7 +145,7 @@ class Numerals:
 
     def reads(self, token: str, words: str) -> bool:
         readings = self.readings(token)
-        return readings is not None and plain(words) in readings.said
+        return readings is not None and readings.says(plain(words))
 
     def agree(self, written: str, said: str) -> bool:
         left, right = normalize(written), normalize(said)
@@ -161,18 +153,18 @@ class Numerals:
             return True
         one, other = self.readings(written), self.readings(said)
         if one is not None and other is not None:
-            return not one.parted.isdisjoint(other.parted)
+            return one.shares(other)
         if one is not None:
-            return not has_figures(right) and plain(said) in one.said
+            return not has_figures(right) and one.says(plain(said))
         if other is not None:
-            return not has_figures(left) and plain(written) in other.said
+            return not has_figures(left) and other.says(plain(written))
         return False
 
     def readings(self, token: str) -> Readings | None:
         cut = runs(token)
         if cut is None:
             return None
-        sayings = {Saying("", "", 0, 0)}
+        parts: list[Said] = []
         index = 0
         while index < len(cut):
             run = cut[index]
@@ -186,181 +178,172 @@ class Numerals:
                 ):
                     ordinal_only = True
                     index += 1
-                options = self._number(run, ordinal_only=ordinal_only)
-                if options is None or len(options) > MOST_READINGS:
+                said = self._number(run, ordinal_only=ordinal_only)
+                if said is None:
                     return None
+                parts.append(said)
             else:
-                options = [Saying("", run, 0, 1)]
-            sayings = {
-                Saying(before.whole + option.head, option.last, option.value, before.words + option.words)
-                for before in sayings
-                for option in options
-            }
-            if len(sayings) > MOST_READINGS:
-                return None
+                parts.append(Word(run, 1, 0))
             index += 1
-        if not sayings:
-            return None
-        return Readings(frozenset(saying.whole for saying in sayings), max(saying.words for saying in sayings))
+        return Readings(All(tuple(parts)))
 
-    def _number(self, run: Figures, *, ordinal_only: bool) -> list[Saying] | None:
-        cardinal: set[Saying] = set()
+    def _words(self, forms: list[str], value: int) -> Said:
+        return Either(tuple(Word(plain(form), count(form), value) for form in forms))
+
+    def _number(self, run: Figures, *, ordinal_only: bool) -> Said | None:
         if not run.marks:
-            cardinal |= self._figures(run.groups[0])
+            cardinal = self._figures(run.groups[0])
         else:
-            cardinal |= self._grouped(run) or set()
-            marked, grouped_then_marked = self._marked(run), self._grouped_then_marked(run)
-            if marked is None or grouped_then_marked is None:
-                return None
-            cardinal |= marked | grouped_then_marked
-        if not cardinal or len(cardinal) > MOST_READINGS:
+            found = [self._grouped(run.groups, run.marks), self._marked(run), self._grouped_then_marked(run)]
+            cardinal = either([said for said in found if said is not None])
+        if cardinal is None:
             return None
-        said: list[Saying] = []
+        options: list[Said] = []
         if self.ordinal is not None:
             if not ordinal_only:
-                said.extend(cardinal)
+                options.append(cardinal)
             if ordinal_only or "" in self.ordinal["marks"]:
-                said.extend(ordinal for saying in cardinal for ordinal in self._ordinals(saying))
-        else:
-            if ordinal_only:
-                return None
-            said.extend(cardinal)
-        if run.sign is None:
+                made = self._ordinal(cardinal)
+                if made is not None:
+                    options.append(made)
+        elif not ordinal_only:
+            options.append(cardinal)
+        said = either(options)
+        if said is None or run.sign is None:
             return said
         forms = (self.signs or {}).get(run.sign)
         if forms is None:
             return None
-        return [
-            Saying(saying.whole, plain(form), saying.value, saying.words + count(form))
-            for saying in said
-            for form in forms
-        ]
+        return All((said, self._words(forms, 0)))
 
-    def _ordinals(self, saying: Saying) -> list[Saying]:
+    def _ordinal(self, said: Said) -> Said | None:
         assert self.ordinal is not None
-        listed = (self.ordinal.get("stems") or {}).get(saying.value)
-        stems = [plain(stem) for stem in listed] if listed is not None else [saying.last]
-        return [
-            Saying(saying.head, stem + plain(ending), saying.value, saying.words)
-            for stem in stems
-            for ending in self.ordinal["endings"]
-        ]
+        if isinstance(said, Word):
+            if not said.text:
+                return None
+            listed = (self.ordinal.get("stems") or {}).get(said.value)
+            stems = [plain(stem) for stem in listed] if listed is not None else [said.text]
+            return Either(
+                tuple(
+                    Word(stem + plain(ending), said.words, said.value)
+                    for stem in stems
+                    for ending in self.ordinal["endings"]
+                )
+            )
+        if isinstance(said, Pause):
+            return None
+        if isinstance(said, Either):
+            return either([made for made in map(self._ordinal, said.options) if made is not None])
+        if not said.parts:
+            return None
+        before, last = said.parts[:-1], said.parts[-1]
+        options: list[Said] = []
+        made = self._ordinal(last)
+        if made is not None:
+            options.append(All((*before, made)))
+        if can_be_nothing(last):
+            earlier = self._ordinal(All(before))
+            if earlier is not None:
+                options.append(earlier)
+        return either(options)
 
-    def _grouped(self, run: Figures) -> set[Saying] | None:
+    def _grouped(self, groups: tuple[str, ...], marks: tuple[str, ...]) -> Said | None:
         if (
             self.groups is None
-            or not all(mark in self.groups for mark in run.marks)
-            or not all(len(group) == GROUP_SIZE for group in run.groups[1:])
+            or not all(mark in self.groups for mark in marks)
+            or not all(len(group) == GROUP_SIZE for group in groups[1:])
         ):
             return None
-        return self._figures("".join(run.groups))
+        return self._figures("".join(groups))
 
-    def _grouped_then_marked(self, run: Figures) -> set[Saying] | None:
+    def _grouped_then_marked(self, run: Figures) -> Said | None:
         last = run.marks[-1]
         if len(run.marks) < PAIR or self.groups is None or last in self.groups or last not in (self.marks or {}):
-            return set()
-        grouped = self._grouped(Figures(run.groups[:-1], run.marks[:-1], None))
+            return None
+        grouped = self._grouped(run.groups[:-1], run.marks[:-1])
         if grouped is None:
-            return set()
+            return None
         return self._marked_after(grouped, (last,), run.groups[-1:])
 
-    def _marked(self, run: Figures) -> set[Saying] | None:
+    def _marked(self, run: Figures) -> Said | None:
         if self.marks is None or not all(mark in self.marks for mark in run.marks):
-            return set()
-        return self._marked_after(self._figures(run.groups[0]), run.marks, run.groups[1:])
+            return None
+        first = self._figures(run.groups[0])
+        if first is None:
+            return None
+        return self._marked_after(first, run.marks, run.groups[1:])
 
-    def _marked_after(self, start: set[Saying], marks: tuple[str, ...], groups: tuple[str, ...]) -> set[Saying] | None:
+    def _marked_after(self, start: Said, marks: tuple[str, ...], groups: tuple[str, ...]) -> Said | None:
         assert self.marks is not None
-        sayings = start
+        parts: list[Said] = [start]
         for mark, group in zip(marks, groups, strict=True):
             forms = self.marks[mark]
+            options: list[Said] = []
             after = self._figures(group)
-            following: set[Saying] = set()
-            for saying in sayings:
-                for form in forms:
-                    spoken = PAUSE if form == "" else plain(form)
-                    for rest in after:
-                        following.add(
-                            Saying(
-                                saying.whole + spoken + rest.head,
-                                rest.last,
-                                rest.value,
-                                saying.words + count(form) + rest.words,
-                            )
-                        )
-                if "" in forms and set(group) == {"0"}:
-                    following.add(saying)
-                if len(following) > MOST_READINGS:
-                    return None
-            sayings = following
-        return sayings
+            if after is not None:
+                said = tuple(Pause() if form == "" else Word(plain(form), count(form), 0) for form in forms)
+                options.append(All((Either(said), after)))
+            if "" in forms and set(group) == {"0"}:
+                options.append(NOTHING)
+            step = either(options)
+            if step is None:
+                return None
+            parts.append(step)
+        return All(tuple(parts))
 
-    def _figures(self, digits: str) -> set[Saying]:
+    def _figures(self, digits: str) -> Said | None:
         zeros = len(digits) - len(digits.lstrip("0"))
         leading = min(zeros, len(digits) - 1)
         rest = digits[leading:]
         if len(rest) > len(str(self.limit)) or int(rest) >= self.limit:
-            return set()
+            return None
         value = int(rest)
-        sayings = set(self.cardinal(value))
+        number = self.cardinal(value)
+        if number is None:
+            return None
         if self.pairs and HUNDRED <= value < YEARS_END and len(rest) >= GROUP_SIZE:
-            sayings |= set(self._pairs(rest))
+            paired = self._pairs(rest)
+            if paired is not None:
+                number = Either((number, paired))
         if not leading:
-            return sayings
-        return {
-            Saying(plain(form) * leading + saying.head, saying.last, saying.value, count(form) * leading + saying.words)
-            for saying in sayings
-            for form in self.numbers.get(0, [])
-        }
+            return number
+        zero = tuple(Word(plain(form) * leading, count(form) * leading, 0) for form in self.numbers.get(0, []))
+        return All((Either(zero), number))
 
-    def _pairs(self, digits: str) -> list[Saying]:
+    def _pairs(self, digits: str) -> Said | None:
         head, tail = digits[:-2], digits[-2:]
-        if tail == "00":
-            after = [Saying("", plain(form), HUNDRED, count(form)) for form in self.scales[HUNDRED]]
-        else:
-            after = list(self._figures(tail))
-        return [
-            Saying(before.whole + rest.head, rest.last, rest.value, before.words + rest.words)
-            for before in self.cardinal(int(head))
-            for rest in after
-        ]
+        first = self.cardinal(int(head))
+        after = self._words(self.scales[HUNDRED], HUNDRED) if tail == "00" else self._figures(tail)
+        if first is None or after is None:
+            return None
+        return All((first, after))
 
-    def cardinal(self, value: int) -> list[Saying]:
+    def cardinal(self, value: int) -> Said | None:
         if value in self.numbers:
-            return [Saying("", plain(form), value, count(form)) for form in self.numbers[value]]
+            return self._words(self.numbers[value], value)
         reached = [scale for scale in self.scales if scale <= value]
         if reached:
             scale = max(reached)
             counted_value = value // scale
-            counted = self.cardinal(counted_value)
+            counted = [said for said in [self.cardinal(counted_value)] if said is not None]
             if counted_value == 1:
-                counted += [Saying("", plain(form), 1, count(form)) for form in self.one]
-            scaled = [
-                Saying(counting.whole, plain(form), scale, counting.words + count(form))
-                for counting in counted
-                for form in self.scales[scale]
-            ]
+                counted.append(self._words(self.one, 1))
+            counting = either(counted)
+            if counting is None:
+                return None
+            scaled = All((counting, self._words(self.scales[scale], scale)))
             return self._joined(scaled, counted_value * scale, value % scale)
         below = [listed for listed in self.numbers if listed < value]
         if not below:
-            return []
+            return None
         largest = max(below)
-        return self._joined(self.cardinal(largest), largest, value - largest)
+        before = self.cardinal(largest)
+        return None if before is None else self._joined(before, largest, value - largest)
 
-    def _joined(self, before: list[Saying], part: int, rest: int) -> list[Saying]:
+    def _joined(self, before: Said, part: int, rest: int) -> Said | None:
         if rest == 0:
             return before
         keys = [key for key in self.joins if key <= part]
         joins = self.joins[max(keys)] if keys else [""]
         after = self.cardinal(rest)
-        return [
-            Saying(
-                saying.whole + plain(join) + following.head,
-                following.last,
-                following.value,
-                saying.words + count(join) + following.words,
-            )
-            for saying in before
-            for join in joins
-            for following in after
-        ]
+        return None if after is None else All((before, self._words(joins, 0), after))
