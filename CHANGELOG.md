@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.26.0
+
+### Fixed
+- `pair` and `align`, given `numerals`, pair a word printed with hyphens with its parts
+  heard as separate words when a heard part is in figures: `twelve-hour` pairs with
+  `12 hour`. Before, the figures kept the heard parts from being joined, and the printed
+  word was left unpaired. Every heard part has to say its printed part: figures the
+  number word, and any other part the same letters, so `twelve-hour` pairs with neither
+  `20 hour` nor `12 hours`. Your code needs no change: raise the version.
+
 ## 0.25.0
 
 ### Added

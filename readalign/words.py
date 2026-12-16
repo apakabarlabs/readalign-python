@@ -107,7 +107,11 @@ def normalize(word: str) -> str:
 
 
 def printed_parts(word: str) -> int:
-    return max(len([part for part in word.split("-") if part]), 1)
+    return max(len(compound_parts(word)), 1)
+
+
+def compound_parts(word: str) -> list[str]:
+    return [part for part in word.split("-") if part]
 
 
 #: A token carrying one of these opens a word; they are part of no word.

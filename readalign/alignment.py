@@ -2,7 +2,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from .rules import rules
-from .words import WordMatch, clusters, fold, has_figures, normalize, printed_parts, similarity
+from .words import WordMatch, clusters, compound_parts, fold, has_figures, normalize, similarity
 
 if TYPE_CHECKING:
     from .numerals import Numerals, Readings
@@ -30,7 +30,7 @@ class Alignment:
         self.heard = [normalize(word) for word in heard]
         self.threshold = threshold
         self.equivalent = equivalent
-        self.printed_parts = [printed_parts(word) for word in expected]
+        self.printed_parts = [compound_parts(word) for word in expected]
         self.expected_readings: list[Readings | None] = [
             numerals.readings(word) if numerals is not None else None for word in expected
         ]
@@ -91,6 +91,8 @@ class Alignment:
             return 1.0 if self.said(parts, readings) else float("-inf")
         if has_figures(self.expected[row]):
             return float("-inf")
+        if self.says_part_by_part(row, column - span + 1, span):
+            return 1.0
         if not self.joinable(parts) or not self.expected[row]:
             return rules().mismatch_penalty
         joined = "".join(parts)
@@ -139,8 +141,22 @@ class Alignment:
             return 1.0
         return self.worth(similarity(written, said), self.join_threshold)
 
+    def says_part_by_part(self, row: int, first: int, span: int) -> bool:
+        printed = self.printed_parts[row]
+        return (
+            len(printed) == span > 1
+            and all(self.says(part, first + offset) for offset, part in enumerate(printed))
+            and any(self.heard_readings[first + offset] is not None for offset in range(span))
+        )
+
+    def says(self, part: str, column: int) -> bool:
+        readings = self.heard_readings[column]
+        if readings is not None:
+            return not has_figures(part) and readings.says(fold(part))
+        return fold(self.heard[column]) == fold(part)
+
     def spans(self, row: int) -> int:
-        return max(rules().join_span, self.printed_parts[row])
+        return max(rules().join_span, len(self.printed_parts[row]))
 
     def considered_spans(self, row: int) -> range:
         readings = self.expected_readings[row]
