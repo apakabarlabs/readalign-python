@@ -4,7 +4,7 @@ from setuptools import setup
 
 setup(
     name="readalign",
-    version="0.26.0",
+    version="0.27.0",
     packages=["readalign"],
     package_data={"readalign": ["rules.yaml", "numbers.yaml"]},
     install_requires=["PyYAML>=6.0.3"],

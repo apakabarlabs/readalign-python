@@ -80,10 +80,16 @@ tests:
       - {language: eng, figures: "4:05", words: "four oh five", reads: true}
       - {language: eng, figures: "2.5", words: "two point five", reads: true}
       - {language: srp, figures: "9,8", words: "devet zarez osam", reads: true}
+      - {language: srp, figures: "9-8", words: "devet osam", reads: true}
+      - {language: srp, figures: "9-8", words: "devet sedam", reads: false}
+      - {language: srp, figures: "9-0", words: "devet nula", reads: true}
+      - {language: srp, figures: "9-0", words: "devet", reads: false}
+      - {language: eng, figures: "9-8", words: "nine eight", reads: false}
       - {language: spa, figures: "3.000", words: "tres mil", reads: true}
       - {language: eng, figures: "1,000", words: "a thousand", reads: true}
       - {language: srp, figures: "9,8", words: "devet osam", reads: false}
       - {language: eng, figures: "4:00", words: "four", reads: true}
+      - {language: eng, figures: "4.00", words: "four", reads: true}
       - {language: eng, figures: "05", words: "oh five", reads: true}
       - {language: eng, figures: "0430", words: "oh four thirty", reads: true}
       - {language: eng, figures: "1905", words: "nineteen five", reads: false}

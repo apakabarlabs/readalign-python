@@ -49,6 +49,7 @@ eng:
   marks:
     ".": [point, ""]
     ":": [""]
+  elideZeroAfter: [".", ":"]
   groups: [","]
   ordinal:
     stems:
@@ -184,6 +185,7 @@ srp:
     10: ["", i]
   marks:
     ",": [zarez]
+    "-": [""]
   groups: ["."]
   ordinal:
     stems:

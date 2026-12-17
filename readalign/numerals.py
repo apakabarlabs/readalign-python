@@ -130,6 +130,7 @@ class Numerals:
         self.joins: dict[int, list[str]] = language.get("joins") or {}
         self.pairs: bool = language.get("pairs") is True
         self.marks: dict[str, list[str]] | None = language.get("marks")
+        self.elide_zero_after: list[str] = language.get("elideZeroAfter", [])
         self.groups: list[str] | None = language.get("groups")
         self.ordinal: dict | None = language.get("ordinal")
         self.signs: dict[str, list[str]] | None = language.get("signs")
@@ -259,7 +260,7 @@ class Numerals:
             if after is not None:
                 said = tuple(Pause() if form == "" else Word(plain(form), count(form), 0) for form in forms)
                 options.append(All((Either(said), after)))
-            if "" in forms and set(group) == {"0"}:
+            if mark in self.elide_zero_after and set(group) == {"0"}:
                 options.append(NOTHING)
             step = either(options)
             if step is None:

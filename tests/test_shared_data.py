@@ -62,7 +62,7 @@ def test_every_way_of_saying_a_number_loads_as_written() -> None:
         for key in ("marks", "signs"):
             for mark, forms in (language.get(key) or {}).items():
                 assert all(type(form) is str for form in forms), f"{code} {key} {mark}: {forms!r}"
-        for key in ("one", "groups"):
+        for key in ("one", "groups", "elideZeroAfter"):
             assert all(type(form) is str for form in language.get(key) or []), f"{code} {key}"
         ordinal = language.get("ordinal") or {}
         for key in ("endings", "marks"):

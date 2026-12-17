@@ -390,6 +390,15 @@ tests:
           - expected: [4, 5]
             heard: [4, 5]
 
+      - name: "adjacent Serbian numbers heard as hyphenated figures"
+        language: srp
+        expected: ["prosek", "joj", "je", "devet", "osam"]
+        heard: ["prosek", "jo", "je", "9-8"]
+        threshold: 0.6
+        want:
+          - expected: [3, 5]
+            heard: [3, 4]
+
       - name: "a number is matched however many words it takes to say"
         why: >
           Nine words are longer than any run likeness alone may join, and the

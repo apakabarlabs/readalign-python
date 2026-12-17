@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.27.0
+
+### Fixed
+- Serbian numeral matching reads `9-8` as `devet osam` when speech recognition
+  joins adjacent numbers with a hyphen. Zero is still spoken, so `9-0` reads
+  `devet nula`. No caller changes are needed.
+
 ## 0.26.0
 
 ### Fixed
