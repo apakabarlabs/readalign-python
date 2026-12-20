@@ -185,13 +185,17 @@ def fold(word: str) -> str:
 
 
 def similarity(left: str, right: str) -> float:
-    folded_left, folded_right = fold(left), fold(right)
-    if folded_left == folded_right:
+    return letter_similarity(fold(left), fold(right))
+
+
+def letter_similarity(left: str, right: str) -> float:
+    """Compare normalized spellings without folding any more marks."""
+    if left == right:
         return 1.0
-    if not folded_left or not folded_right:
+    if not left or not right:
         return 0.0
-    written = clusters(folded_left)
-    said = clusters(folded_right)
+    written = clusters(left)
+    said = clusters(right)
     return 1 - edit_distance(written, said) / max(len(written), len(said))
 
 

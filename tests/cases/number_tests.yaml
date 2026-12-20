@@ -21,6 +21,20 @@ tests:
       - {language: spa, figures: "100", words: "cien", reads: true}
       - {language: spa, figures: "150", words: "ciento cincuenta", reads: true}
       - {language: spa, figures: "500", words: "quinientos", reads: true}
+      - {language: pol, figures: "38", words: "trzydzieści osiem", reads: true}
+      - {language: pol, figures: "20", words: "dwudziestu", reads: true}
+      - {language: pol, figures: "7", words: "siedmiu", reads: true}
+      - {language: pol, figures: "5", words: "pięciu", reads: true}
+      - {language: pol, figures: "16", words: "szesnastu", reads: true}
+      - {language: pol, figures: "5%", words: "pięć procent", reads: true}
+      - {language: pol, figures: "21", words: "dwadzieścia jeden", reads: true}
+      - {language: pol, figures: "22", words: "dwadzieścia dwa", reads: true}
+      - {language: pol, figures: "26", words: "dwadzieścia sześć", reads: true}
+      - {language: pol, figures: "28", words: "dwadzieścia osiem", reads: true}
+      - {language: pol, figures: "29", words: "dwadzieścia dziewięć", reads: true}
+      - {language: pol, figures: "III", words: "trzecim", reads: true}
+      - {language: pol, figures: "XX", words: "dwudziestym", reads: true}
+      - {language: pol, figures: "XX", words: "dwudziestego", reads: true}
       - {language: srp, figures: "28", words: "dvadeset osam", reads: true}
       - {language: srp, figures: "31", words: "trideset jednu", reads: true}
       - {language: srp, figures: "104", words: "sto četiri", reads: true}
@@ -34,9 +48,20 @@ tests:
       - {language: srp, figures: "50", words: "šezdeset", reads: false}
       - {language: eng, figures: "14", words: "fifteen", reads: false}
       - {language: srp, figures: "1997", words: "hiljadu devetsto devedeset", reads: false}
+      - {language: pol, figures: "38", words: "trzydzieści dziewięć", reads: false}
+      - {language: pol, figures: "I", words: "jeden", reads: false}
+      - {language: pol, figures: "2020", words: "dwa tysiące dwudziestego pierwszego", reads: false}
+      - {language: srp, figures: "402", words: "četrdeset dve", reads: false}
 
   - section: "Years"
     cases:
+      - {language: pol, figures: "2005", words: "dwa tysiące piątym", reads: true}
+      - {language: pol, figures: "2009", words: "dwa tysiące dziewiątym", reads: true}
+      - {language: pol, figures: "2016", words: "dwa tysiące szesnastym", reads: true}
+      - {language: pol, figures: "2018", words: "dwa tysiące osiemnastego", reads: true}
+      - {language: pol, figures: "2021", words: "dwa tysiące dwudziestego pierwszego", reads: true}
+      - {language: srp, figures: "2001.", words: "dve hiljade prve", reads: true}
+      - {language: srp, figures: "2024.", words: "dve hiljade dvadeset četvrte", reads: true}
       - {language: eng, figures: "2013", words: "two thousand and thirteen", reads: true}
       - {language: eng, figures: "2019", words: "two thousand nineteen", reads: true}
       - {language: eng, figures: "2022", words: "twenty twenty-two", reads: true}
@@ -124,11 +149,31 @@ tests:
       - {language: eng, figures: "28-year-old", words: "twenty-eight-year-old", reads: true}
       - {language: eng, figures: "12-hour", words: "twelve", reads: false}
 
+  - section: "Roman numerals and spoken letter names in Spanish codes"
+    cases:
+      - {language: spa, figures: "D2", words: "dedos", reads: false}
+      - {language: spa, figures: "D2", words: "de dos", reads: true}
+      - {language: spa, figures: "B2", words: "be dos", reads: true}
+      - {language: spa, figures: "B2", words: "be\u00a0dos", reads: true}
+      - {language: spa, figures: "B2", words: "b dos", reads: true}
+      - {language: spa, figures: "XIX", words: "diecinueve", reads: true}
+      - {language: spa, figures: "XIX", words: "dieciocho", reads: false}
+      - {language: spa, figures: "XXIV", words: "veinticuatro", reads: true}
+      - {language: spa, figures: "IV", words: "cuatro", reads: true}
+      - {language: spa, figures: "IIII", words: "cuatro", reads: false}
+      - {language: spa, figures: "IXX", words: "diecinueve", reads: false}
+      - {language: spa, figures: "xix", words: "diecinueve", reads: false}
+      - {language: eng, figures: "XIX", words: "nineteen", reads: false}
+      - {language: spa, figures: "Ñ2", words: "eñe dos", reads: true}
+      - {language: spa, figures: "Ñ2", words: "ene dos", reads: false}
+      - {language: spa, figures: "Ü2", words: "u dos", reads: false}
+      - {language: spa, figures: "BC2", words: "be ce dos", reads: true}
+      - {language: spa, figures: "B2", words: "be tres", reads: false}
+      - {language: spa, figures: "B2", words: "ce dos", reads: false}
+      - {language: spa, figures: "B2", words: "dos", reads: false}
+
   - section: "What is not covered"
     cases:
-      - {language: spa, figures: "B2", words: "be dos", reads: false}
-      - {language: spa, figures: "B2", words: "b dos", reads: true}
-      - {language: spa, figures: "XIX", words: "diecinueve", reads: false}
       - {language: srp, figures: "50", words: "pedesetak", reads: false}
       - {language: eng, figures: "1\u0301", words: "one", reads: false}
       - {language: eng, figures: "1\uFE0F\u20E3", words: "one", reads: false}

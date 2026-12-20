@@ -30,6 +30,7 @@ class Alignment:
         self.heard = [normalize(word) for word in heard]
         self.threshold = threshold
         self.equivalent = equivalent
+        self.numeric_plain = numerals.reading_form if numerals is not None else fold
         self.printed_parts = [compound_parts(word) for word in expected]
         self.expected_readings: list[Readings | None] = [
             numerals.readings(word) if numerals is not None else None for word in expected
@@ -53,18 +54,18 @@ class Alignment:
         if written_readings is not None and said_readings is not None:
             return written_readings.shares(said_readings)
         if written_readings is not None:
-            return not has_figures(said) and written_readings.says(fold(said))
+            return not has_figures(said) and written_readings.says(said)
         if said_readings is not None:
-            return not has_figures(written) and said_readings.says(fold(written))
+            return not has_figures(written) and said_readings.says(written)
         return False
 
     def written_together(self, parts: list[str], token: str) -> bool:
         if not has_figures(token) and not any(has_figures(part) for part in parts):
             return False
-        return bool(token) and all(parts) and fold("".join(parts)) == fold(token)
+        return bool(token) and all(parts) and self.numeric_plain("".join(parts)) == self.numeric_plain(token)
 
     def said(self, parts: list[str], readings: "Readings") -> bool:
-        return self.joinable(parts) and readings.says(fold("".join(parts)))
+        return self.joinable(parts) and readings.says(" ".join(parts))
 
     def vouched(self, written: str, said: str, after: str | None) -> bool:
         return self.equivalent is not None and self.equivalent(written, said, after)
@@ -78,9 +79,17 @@ class Alignment:
     def straight(self, row: int, column: int) -> float:
         if self.vouched(self.expected[row], self.heard[column], self.preceding(row, 1)):
             return 1.0
-        if has_figures(self.expected[row]) or has_figures(self.heard[column]):
+        if self.is_numeric_pair(row, column):
             return 1.0 if self.same_number(row, column) else rules().mismatch_penalty
         return self.worth(similarity(self.expected[row], self.heard[column]), self.threshold)
+
+    def is_numeric_pair(self, row: int, column: int) -> bool:
+        return (
+            self.expected_readings[row] is not None
+            or self.heard_readings[column] is not None
+            or has_figures(self.expected[row])
+            or has_figures(self.heard[column])
+        )
 
     def joined_heard(self, row: int, column: int, span: int) -> float:
         parts = self.heard[column - span + 1 : column + 1]
@@ -139,6 +148,9 @@ class Alignment:
         said = "".join(pair_said)
         if self.vouched(written, said, self.preceding(row, 2)):
             return 1.0
+        for back in range(PAIR):
+            if self.is_numeric_pair(row - back, column - back) and not self.same_number(row - back, column - back):
+                return rules().mismatch_penalty
         return self.worth(similarity(written, said), self.join_threshold)
 
     def says_part_by_part(self, row: int, first: int, span: int) -> bool:
@@ -152,7 +164,7 @@ class Alignment:
     def says(self, part: str, column: int) -> bool:
         readings = self.heard_readings[column]
         if readings is not None:
-            return not has_figures(part) and readings.says(fold(part))
+            return not has_figures(part) and readings.says(part)
         return fold(self.heard[column]) == fold(part)
 
     def spans(self, row: int) -> int:
