@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.32.0
+
+### Fixed
+- `Numerals.figures(text)` keeps a symbol that only looks like a letter, such as the
+  circled `ⓐ`, beside the number it touches: `ⓐtwo` becomes `ⓐ2`. The Swift and Kotlin
+  versions used to drop it; this version only shares their new test cases, and
+  upgrading needs no code changes.
+
 ## 0.31.0
 
 ### Added

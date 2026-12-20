@@ -24,3 +24,6 @@
 - {language: eng, text: "Two point five percent.", figures: "2.5%."}
 - {language: srp, text: "Devet zarez osam.", figures: "9,8."}
 - {language: spa, text: "Uno punto cinco, uno por ciento, 10 por ciento.", figures: "1.5, 1%, 10%."}
+- {language: eng, text: "-ⓐeighrd", figures: "-ⓐ8th"}
+- {language: eng, text: "ⓐtwoⓑthreeⓒ", figures: "ⓐ2ⓑ3ⓒ"}
+- {language: eng, text: "٢two", figures: "٢two"}
