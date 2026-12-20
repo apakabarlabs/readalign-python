@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.28.0
+
+### Added
+- `letter_similarity` compares normalized spellings without folding additional marks.
+- Pass `roman_and_letter_codes=True` to `Numerals` or `Numerals.of` to match Roman
+  numerals in Spanish and Polish and spoken letter names in Spanish codes.
+- Polish numeral matching covers cardinals, percentages and selected ordinal
+  year readings, including 2018 and 2021.
+- Roman numerals require uppercase. Polish Roman numerals must have at least two letters.
+
+### Fixed
+- Compound cardinals use the exact decade as their base when available. For
+  example, Polish `22` reads as `dwadzieścia dwa`.
+- Spanish code matching keeps `ñ` distinct from `n` and `ü` distinct from `u`.
+
 ## 0.27.0
 
 ### Fixed

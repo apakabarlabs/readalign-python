@@ -13,12 +13,13 @@ from .words import (
     is_figure,
     is_punctuation,
     is_sign,
+    letter_similarity,
     normalize,
     printed_parts,
     spoken,
 )
 
-__version__ = "0.27.0"
+__version__ = "0.28.0"
 __all__ = [
     "EnglishSyllableWeighting",
     "Equivalent",
@@ -40,6 +41,7 @@ __all__ = [
     "is_sign",
     "joined",
     "language_codes",
+    "letter_similarity",
     "normalize",
     "pair",
     "pauses",

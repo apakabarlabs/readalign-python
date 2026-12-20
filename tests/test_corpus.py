@@ -101,7 +101,7 @@ def test_pairs_as_the_corpus_says(case: dict) -> None:
     assert asserts_something(case, "want", "want_absent"), f"{name}: asserts nothing"
 
     language = case.get("language")
-    numerals = Numerals(language) if language is not None else None
+    numerals = Numerals(language, roman_and_letter_codes=True) if language is not None else None
     matches = pair(case["expected"], case["heard"], case["threshold"], patch_from(case), numerals)
 
     def made(wanted: dict) -> bool:
@@ -370,7 +370,9 @@ def number_cases() -> list[dict]:
     ids=[f"{case['language']} {case['figures']} {case['words']}" for case in number_cases()],
 )
 def test_reads_as_the_corpus_says(case: dict) -> None:
-    assert Numerals(case["language"]).reads(case["figures"], case["words"]) == case["reads"]
+    assert (
+        Numerals(case["language"], roman_and_letter_codes=True).reads(case["figures"], case["words"]) == case["reads"]
+    )
 
 
 def test_an_ordinal_with_thousands_of_unsaid_groups_reads() -> None:

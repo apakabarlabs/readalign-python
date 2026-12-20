@@ -461,3 +461,293 @@ tests:
         want_absent:
           - expected: [2, 3]
             heard: [2, 3]
+
+      - name: "diecinueve matches XIX"
+        language: spa
+        expected: ['diecinueve']
+        heard: ['XIX']
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 1]
+
+      - name: "XIX matches diecinueve"
+        language: spa
+        expected: ['XIX']
+        heard: ['diecinueve']
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 1]
+
+      - name: "be dos matches B2"
+        language: spa
+        expected: ['be', 'dos']
+        heard: ['B2']
+        threshold: 0.6
+        want:
+          - expected: [0, 2]
+            heard: [0, 1]
+
+      - name: "B2 matches be dos"
+        language: spa
+        expected: ['B2']
+        heard: ['be', 'dos']
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 2]
+
+      - name: "treinta y uno matches XXXI"
+        language: spa
+        expected: ['treinta', 'y', 'uno']
+        heard: ['XXXI']
+        threshold: 0.6
+        want:
+          - expected: [0, 3]
+            heard: [0, 1]
+
+      - name: "XXXI matches treinta y uno"
+        language: spa
+        expected: ['XXXI']
+        heard: ['treinta', 'y', 'uno']
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 3]
+
+      - name: "distinct codes cannot match through a letter name"
+        language: spa
+        expected: ["B2"]
+        heard: ["BE2"]
+        threshold: 0.6
+        want_absent:
+          - expected: [0, 1]
+            heard: [0, 1]
+
+      - name: "different chapter numbers cannot hide inside a pair"
+        language: spa
+        expected: ["capítulo", "XVIII"]
+        heard: ["capítulo", "XVII"]
+        threshold: 0.6
+        want_absent:
+          - expected: [0, 2]
+            heard: [0, 2]
+          - expected: [1, 2]
+            heard: [1, 2]
+
+      - name: "distinct letters in a Spanish code"
+        language: spa
+        expected: ["Ñ2"]
+        heard: ["N2"]
+        threshold: 0.6
+        want_absent:
+          - expected: [0, 1]
+            heard: [0, 1]
+
+      - name: "Spanish Ñ2 versus N 2"
+        language: spa
+        expected: ["Ñ2"]
+        heard: ["N", "2"]
+        threshold: 0.6
+        want_absent:
+          - expected: [0, 1]
+            heard: [0, 2]
+
+      - name: "Spanish N 2 versus Ñ2"
+        language: spa
+        expected: ["N", "2"]
+        heard: ["Ñ2"]
+        threshold: 0.6
+        want_absent:
+          - expected: [0, 2]
+            heard: [0, 1]
+
+      - name: "Spanish Ü2 versus U 2"
+        language: spa
+        expected: ["Ü2"]
+        heard: ["U", "2"]
+        threshold: 0.6
+        want_absent:
+          - expected: [0, 1]
+            heard: [0, 2]
+
+      - name: "Spanish U 2 versus Ü2"
+        language: spa
+        expected: ["U", "2"]
+        heard: ["Ü2"]
+        threshold: 0.6
+        want_absent:
+          - expected: [0, 2]
+            heard: [0, 1]
+
+      - name: "Spanish MI versus mi"
+        language: spa
+        expected: ["MI"]
+        heard: ["mi"]
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 1]
+
+      - name: "Spanish mi versus MI"
+        language: spa
+        expected: ["mi"]
+        heard: ["MI"]
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 1]
+
+      - name: "Spanish VI versus vi"
+        language: spa
+        expected: ["VI"]
+        heard: ["vi"]
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 1]
+
+      - name: "Spanish vi versus VI"
+        language: spa
+        expected: ["vi"]
+        heard: ["VI"]
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 1]
+
+      - name: "Spanish DI versus di"
+        language: spa
+        expected: ["DI"]
+        heard: ["di"]
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 1]
+
+      - name: "Spanish di versus DI"
+        language: spa
+        expected: ["di"]
+        heard: ["DI"]
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 1]
+
+      - name: "Spanish MIL versus mil"
+        language: spa
+        expected: ["MIL"]
+        heard: ["mil"]
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 1]
+
+      - name: "Spanish mil versus MIL"
+        language: spa
+        expected: ["mil"]
+        heard: ["MIL"]
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 1]
+
+      - name: "Spanish CIVIL versus civil"
+        language: spa
+        expected: ["CIVIL"]
+        heard: ["civil"]
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 1]
+
+      - name: "Spanish civil versus CIVIL"
+        language: spa
+        expected: ["civil"]
+        heard: ["CIVIL"]
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 1]
+
+      - name: "Spanish XIX versus xix"
+        language: spa
+        expected: ["XIX"]
+        heard: ["xix"]
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 1]
+
+      - name: "Spanish xix versus XIX"
+        language: spa
+        expected: ["xix"]
+        heard: ["XIX"]
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 1]
+
+      - name: "Spanish C2 versus C 2"
+        language: spa
+        expected: ["C2"]
+        heard: ["C", "2"]
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 2]
+
+      - name: "Spanish C 2 versus C2"
+        language: spa
+        expected: ["C", "2"]
+        heard: ["C2"]
+        threshold: 0.6
+        want:
+          - expected: [0, 2]
+            heard: [0, 1]
+
+      - name: "Spanish D2 versus dedos"
+        language: spa
+        expected: ["D2"]
+        heard: ["dedos"]
+        threshold: 0.6
+        want_absent:
+          - expected: [0, 1]
+            heard: [0, 1]
+
+      - name: "Spanish dedos versus D2"
+        language: spa
+        expected: ["dedos"]
+        heard: ["D2"]
+        threshold: 0.6
+        want_absent:
+          - expected: [0, 1]
+            heard: [0, 1]
+
+      - name: "Spanish D2 versus de dos"
+        language: spa
+        expected: ["D2"]
+        heard: ["de", "dos"]
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 2]
+
+      - name: "Spanish de dos versus D2"
+        language: spa
+        expected: ["de", "dos"]
+        heard: ["D2"]
+        threshold: 0.6
+        want:
+          - expected: [0, 2]
+            heard: [0, 1]
+
+      - name: "capitalized English compound number"
+        language: eng
+        expected: ["Twenty-one"]
+        heard: ["20", "one"]
+        threshold: 0.6
+        want:
+          - expected: [0, 1]
+            heard: [0, 2]

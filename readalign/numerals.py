@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -12,18 +13,38 @@ THOUSAND = 1000
 YEARS_END = 10_000
 GROUP_SIZE = 3
 PAIR = 2
+TEN = 10
 
 
 class Readings:
     """Every way a token may be said, checked against a run of words as it is read."""
 
-    def __init__(self, said: Said) -> None:
-        self.longest = longest(said)
-        self._parted = Automaton(said, keeping_pauses=True)
-        self._spoken = Automaton(said, keeping_pauses=False)
+    def __init__(self, parts: list[Said], literal: Said, plain: Callable[[str], str], *, letter_names: bool) -> None:
+        self.longest = longest(All(tuple(parts)))
+        self._plain = plain
+        self._parted = Automaton(literal, keeping_pauses=True)
+        self._spoken = Automaton(literal, keeping_pauses=False)
+        self._sections = (
+            [Automaton(part, keeping_pauses=False) for part in parts] if letter_names and len(parts) > 1 else []
+        )
 
     def says(self, words: str) -> bool:
-        return self._spoken.accepts(words)
+        tokens = [part for word in words.split() if (part := self._plain(word))]
+        if self._spoken.accepts("".join(tokens)):
+            return True
+        if not self._sections or len(tokens) < len(self._sections):
+            return False
+        starts = {0}
+        for section in self._sections:
+            ends: set[int] = set()
+            for start in starts:
+                text = ""
+                for index in range(start, len(tokens)):
+                    text += tokens[index]
+                    if section.accepts(text):
+                        ends.add(index + 1)
+            starts = ends
+        return len(tokens) in starts
 
     def shares(self, other: "Readings") -> bool:
         return self._parted.meets(other._parted)
@@ -72,7 +93,7 @@ def runs(word: str) -> list[Run] | None:
 
     def close_letters() -> None:
         nonlocal letters
-        said = plain(letters)
+        said = normalize(letters)
         if said:
             found.append(said)
         letters = ""
@@ -122,13 +143,17 @@ class UnsayableLanguageError(ValueError):
 class Numerals:
     """How one language says a number, read from numbers.yaml."""
 
-    def __init__(self, code: str) -> None:
+    def __init__(self, code: str, *, roman_and_letter_codes: bool = False) -> None:
         language = _languages()[code]
         self.numbers: dict[int, list[str]] = language["numbers"]
         self.scales: dict[int, list[str]] = language.get("scales") or {}
         self.one: list[str] = language.get("one") or []
         self.joins: dict[int, list[str]] = language.get("joins") or {}
         self.pairs: bool = language.get("pairs") is True
+        self.roman_places: list[list[str]] = (language.get("romanPlaces") or []) if roman_and_letter_codes else []
+        self.roman_min_length: int = language.get("romanMinLength", 1)
+        self.letter_names: dict[str, list[str]] = (language.get("letterNames") or {}) if roman_and_letter_codes else {}
+        self.preserve_letters: set[str] = set(language.get("preserveLetters") or [])
         self.marks: dict[str, list[str]] | None = language.get("marks")
         self.elide_zero_after: list[str] = language.get("elideZeroAfter", [])
         self.groups: list[str] | None = language.get("groups")
@@ -141,12 +166,12 @@ class Numerals:
         self.limit = THOUSAND * max(self.scales)
 
     @classmethod
-    def of(cls, code: str) -> "Numerals | None":
-        return cls(code) if code in _languages() else None
+    def of(cls, code: str, *, roman_and_letter_codes: bool = False) -> "Numerals | None":
+        return cls(code, roman_and_letter_codes=roman_and_letter_codes) if code in _languages() else None
 
     def reads(self, token: str, words: str) -> bool:
         readings = self.readings(token)
-        return readings is not None and readings.says(plain(words))
+        return readings is not None and readings.says(words)
 
     def agree(self, written: str, said: str) -> bool:
         left, right = normalize(written), normalize(said)
@@ -156,16 +181,38 @@ class Numerals:
         if one is not None and other is not None:
             return one.shares(other)
         if one is not None:
-            return not has_figures(right) and one.says(plain(said))
+            return not has_figures(right) and one.says(said)
         if other is not None:
-            return not has_figures(left) and other.says(plain(written))
+            return not has_figures(left) and other.says(written)
         return False
 
+    def plain(self, form: str) -> str:
+        return self.reading_form(normalize(form))
+
+    def reading_form(self, normalized: str) -> str:
+        if not self.preserve_letters:
+            return fold(normalized)
+        return "".join(letter if letter in self.preserve_letters else fold(letter) for letter in clusters(normalized))
+
+    def number_token(self, token: str) -> str:
+        if len(token) < self.roman_min_length:
+            return token
+        remaining = token
+        value = 0
+        for place in self.roman_places:
+            digit, prefix = next(
+                (digit, prefix) for digit, prefix in reversed(list(enumerate(place))) if remaining.startswith(prefix)
+            )
+            remaining = remaining[len(prefix) :]
+            value = value * 10 + digit
+        return str(value) if not remaining and value else token
+
     def readings(self, token: str) -> Readings | None:
-        cut = runs(token)
+        cut = runs(self.number_token(token))
         if cut is None:
             return None
         parts: list[Said] = []
+        literal_parts: list[Said] = []
         index = 0
         while index < len(cut):
             run = cut[index]
@@ -175,21 +222,31 @@ class Numerals:
                 if (
                     isinstance(following, str)
                     and self.ordinal is not None
-                    and any(mark and plain(mark) == following for mark in self.ordinal["marks"])
+                    and any(mark and self.plain(mark) == self.plain(following) for mark in self.ordinal["marks"])
                 ):
                     ordinal_only = True
                     index += 1
                 said = self._number(run, ordinal_only=ordinal_only)
                 if said is None:
                     return None
-                parts.append(said)
+                literal = spoken = said
             else:
-                parts.append(Word(run, 1, 0))
+                literal = Word(self.plain(run), 1, 0)
+                spoken = self._letters(run, literal)
+            parts.append(spoken)
+            literal_parts.append(literal)
             index += 1
-        return Readings(All(tuple(parts)))
+        return Readings(parts, All(tuple(literal_parts)), self.plain, letter_names=bool(self.letter_names))
+
+    def _letters(self, run: str, literal: Said) -> Said:
+        letters = clusters(run)
+        if not all(letter in self.letter_names for letter in letters):
+            return literal
+        names = All(tuple(self._words(self.letter_names[letter], 0) for letter in letters))
+        return Either((literal, names))
 
     def _words(self, forms: list[str], value: int) -> Said:
-        return Either(tuple(Word(plain(form), count(form), value) for form in forms))
+        return Either(tuple(Word(self.plain(form), count(form), value) for form in forms))
 
     def _number(self, run: Figures, *, ordinal_only: bool) -> Said | None:
         if not run.marks:
@@ -258,7 +315,7 @@ class Numerals:
             options: list[Said] = []
             after = self._figures(group)
             if after is not None:
-                said = tuple(Pause() if form == "" else Word(plain(form), count(form), 0) for form in forms)
+                said = tuple(Pause() if form == "" else Word(self.plain(form), count(form), 0) for form in forms)
                 options.append(All((Either(said), after)))
             if mark in self.elide_zero_after and set(group) == {"0"}:
                 options.append(NOTHING)
@@ -284,7 +341,7 @@ class Numerals:
                 number = Either((number, paired))
         if not leading:
             return number
-        zero = tuple(Word(plain(form) * leading, count(form) * leading, 0) for form in self.numbers.get(0, []))
+        zero = tuple(Word(self.plain(form) * leading, count(form) * leading, 0) for form in self.numbers.get(0, []))
         return All((Either(zero), number))
 
     def _pairs(self, digits: str) -> Said | None:
@@ -313,7 +370,8 @@ class Numerals:
         below = [listed for listed in self.numbers if listed < value]
         if not below:
             return None
-        largest = max(below)
+        decade = value // TEN * TEN
+        largest = decade if decade > 0 and decade in self.numbers else max(below)
         before = self.cardinal(largest)
         return None if before is None else self._joined(before, largest, value - largest)
 
