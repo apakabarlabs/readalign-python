@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.28.1
+
+### Fixed
+- Type checkers read the library's annotations. The package now carries the `py.typed`
+  marker; without it mypy reported `readalign` as untyped and took everything imported
+  from it for `Any`. Nothing changes at run time.
+
 ## 0.28.0
 
 ### Added
