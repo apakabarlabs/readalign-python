@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.29.0
+
+### Added
+- `Numerals.is_number(word)` answers whether one token is a number in the language:
+  a cardinal or ordinal written in words, or figures, alone, with an ordinal mark or
+  with a percent sign. In English, `seventy-one`, `seventy-first`, `71st` and `71%` are
+  numbers, while `seventies` and a code such as `C4` are not.
+
 ## 0.28.1
 
 ### Fixed

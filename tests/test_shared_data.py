@@ -28,6 +28,7 @@ SHARED = [
             "fill_tests.yaml",
             "hold_tests.yaml",
             "match_tests.yaml",
+            "number-words.yaml",
             "number_tests.yaml",
             "pair_tests.yaml",
             "piece_tests.yaml",

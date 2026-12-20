@@ -1,6 +1,6 @@
 from collections.abc import Callable
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cache, lru_cache
 from pathlib import Path
 
 import yaml
@@ -145,6 +145,7 @@ class Numerals:
 
     def __init__(self, code: str, *, roman_and_letter_codes: bool = False) -> None:
         language = _languages()[code]
+        self.code = code
         self.numbers: dict[int, list[str]] = language["numbers"]
         self.scales: dict[int, list[str]] = language.get("scales") or {}
         self.one: list[str] = language.get("one") or []
@@ -168,6 +169,21 @@ class Numerals:
     @classmethod
     def of(cls, code: str, *, roman_and_letter_codes: bool = False) -> "Numerals | None":
         return cls(code, roman_and_letter_codes=roman_and_letter_codes) if code in _languages() else None
+
+    def is_number(self, word: str) -> bool:
+        """Whether one token is a cardinal, ordinal or signed number in this language."""
+        cut = runs(self.number_token(word))
+        if cut is not None:
+            first, *rest = cut
+            if not isinstance(first, Figures) or len(rest) > 1:
+                return False
+            if rest and not (
+                isinstance(rest[0], str) and self.ordinal is not None and plain(rest[0]) in self.ordinal["marks"]
+            ):
+                return False
+            return self.readings(word) is not None
+        text = self.plain(word)
+        return bool(text) and _number_words(self.code).accepts(text)
 
     def reads(self, token: str, words: str) -> bool:
         readings = self.readings(token)
@@ -382,3 +398,16 @@ class Numerals:
         joins = self.joins[max(keys)] if keys else [""]
         after = self.cardinal(rest)
         return None if after is None else All((before, self._words(joins, 0), after))
+
+
+@cache
+def _number_words(code: str) -> Automaton:
+    numerals = Numerals(code)
+    values = set(range(HUNDRED)) | set(numerals.numbers) | set(numerals.scales)
+    cardinal = Either(tuple(said for said in map(numerals.cardinal, values) if said is not None))
+    forms: list[Said] = [cardinal]
+    if numerals.ordinal is not None:
+        ordinal = numerals._ordinal(cardinal)
+        if ordinal is not None:
+            forms.append(ordinal)
+    return Automaton(Either(tuple(forms)), keeping_pauses=False)

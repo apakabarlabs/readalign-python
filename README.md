@@ -113,6 +113,19 @@ spans = widened([WordSpan(0.25, 0.40)], samples, sample_rate=10000)
 assert spans[0].start < 0.20
 ```
 
+### Telling a number from a word
+
+`Numerals.is_number` says whether one token is a number in the language, written in words or in figures, cardinal, ordinal or with a percent sign. A code that mixes letters and figures stays a code. To compare two tokens, use `agree`.
+
+```python
+from readalign import Numerals
+
+numbers = Numerals("eng")
+
+assert numbers.is_number("sixty-two") and numbers.is_number("62nd") and numbers.is_number("62%")
+assert not numbers.is_number("sixties") and not numbers.is_number("K9")
+```
+
 ### Other languages
 
 Time is shared out among unmatched words by a weighting. `EnglishSyllableWeighting` counts vowel groups less a silent final `e`; `EvenWeighting` gives every word the same share, which is what a language it cannot count should use until someone writes one for it. Anything with a `weight(word)` method will do.
@@ -137,7 +150,7 @@ assert spans[1].start == 1.0
 ## Install
 
 ```
-pip install git+https://github.com/apakabarlabs/readalign-python@v0.28.1
+pip install git+https://github.com/apakabarlabs/readalign-python@v0.29.0
 ```
 
 Not on PyPI yet, so a consumer takes it from the tag.
