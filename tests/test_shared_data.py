@@ -25,6 +25,7 @@ SHARED = [
         (f"Tests/ReadAlignTests/Resources/{name}", HERE / "cases" / name)
         for name in (
             "align_tests.yaml",
+            "figures.yaml",
             "fill_tests.yaml",
             "hold_tests.yaml",
             "match_tests.yaml",

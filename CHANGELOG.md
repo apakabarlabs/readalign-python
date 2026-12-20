@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.31.0
+
+### Added
+- `Numerals.figures(text)` writes a phrase a second time with its numbers in figures,
+  for instance to give a recogniser both spellings. Get a `Numerals` for a language
+  with `Numerals("eng")`, or with `Numerals.of("eng")`, which answers `None` for a
+  language it does not know (`language_codes()` lists them). Pass any text; what comes
+  back is the same text with every number that language's table reads written in
+  digits, punctuation and every other word kept as they were. Ordinals take the
+  language's mark, a percentage keeps its sign, and a lone word for one stays a word
+  because it can also be an article or a pronoun. In English, `Forty-two of the
+  seventy first prints, one by one.` becomes `42 of the 71st prints, one by one.`
+  Upgrading needs no code changes.
+
 ## 0.30.0
 
 ### Added

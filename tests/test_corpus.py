@@ -377,6 +377,15 @@ def test_reads_as_the_corpus_says(case: dict) -> None:
 
 @pytest.mark.parametrize(
     "case",
+    load("figures.yaml"),
+    ids=[f"{case['language']} {case['text']!r}" for case in load("figures.yaml")],
+)
+def test_writes_figures_as_the_corpus_says(case: dict) -> None:
+    assert Numerals(case["language"]).figures(case["text"]) == case["figures"]
+
+
+@pytest.mark.parametrize(
+    "case",
     load("number-words.yaml"),
     ids=[f"{case['language']} {case['word']!r}" for case in load("number-words.yaml")],
 )

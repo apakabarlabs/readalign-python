@@ -1,0 +1,26 @@
+- {language: eng, text: "I am thirty-four.", figures: "I am 34."}
+- {language: eng, text: "Two thousand and eighteen.", figures: "2018."}
+- {language: eng, text: "One hundred and five!", figures: "105!"}
+- {language: eng, text: "In nineteen ninety-nine.", figures: "In 1999."}
+- {language: eng, text: "I have 12, not thirteen.", figures: "I have 12, not 13."}
+- {language: eng, text: "Ten,  two\nthree.", figures: "10,  2\n3."}
+- {language: eng, text: "B2 is already 14%.", figures: "B2 is already 14%."}
+- {language: eng, text: "No changes here.", figures: "No changes here."}
+- {language: spa, text: "El doce de marzo de dos mil dieciocho, a los cincuenta y ocho años.", figures: "El 12 de marzo de 2018, a los 58 años."}
+- {language: spa, text: "Treinta y una personas.", figures: "31 personas."}
+- {language: spa, text: "Tengo veintidós años.", figures: "Tengo 22 años."}
+- {language: pol, text: "Mam dwadzieścia dziewięć lat.", figures: "Mam 29 lat."}
+- {language: srp, text: "Imam četrdeset dve godine.", figures: "Imam 42 godine."}
+- {language: srp, text: "Sto četiri kilograma.", figures: "104 kilograma."}
+- {language: eng, text: "One first, second, third, eleventh, twenty-first.", figures: "One 1st, 2nd, 3rd, 11th, 21st."}
+- {language: srp, text: "Prvi put. Dvadeset jedan.", figures: "1. put. 21."}
+- {language: pol, text: "To pierwszy.", figures: "To 1."}
+- {language: spa, text: "Un día, una niña y uno más.", figures: "Un día, una niña y uno más."}
+- {language: srp, text: "Jedan, jedna, jedno.", figures: "Jedan, jedna, jedno."}
+- {language: eng, text: "He said 'two', -three.", figures: "He said '2', -3."}
+- {language: eng, text: "A hundred and five.", figures: "105."}
+- {language: eng, text: "Nineteen ninety nine, nineteen oh five.", figures: "1999, 1905."}
+- {language: spa, text: "Diez por ciento.", figures: "10%."}
+- {language: eng, text: "Two point five percent.", figures: "2.5%."}
+- {language: srp, text: "Devet zarez osam.", figures: "9,8."}
+- {language: spa, text: "Uno punto cinco, uno por ciento, 10 por ciento.", figures: "1.5, 1%, 10%."}

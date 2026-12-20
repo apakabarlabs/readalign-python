@@ -1,3 +1,4 @@
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache, lru_cache
@@ -6,7 +7,7 @@ from pathlib import Path
 import yaml
 
 from .said import NOTHING, All, Automaton, Either, Ordinal, Pause, Said, Word, either, longest, ordinal_longest
-from .words import clusters, fold, has_figures, is_figure, is_punctuation, is_sign, normalize
+from .words import clusters, fold, has_figures, is_figure, is_letter, is_punctuation, is_sign, normalize
 
 HUNDRED = 100
 THOUSAND = 1000
@@ -196,6 +197,43 @@ class Numerals:
             and self.ordinal is not None
             and any(mark and self.plain(mark) == self.plain(run) for mark in self.ordinal["marks"])
         )
+
+    def figures(self, text: str) -> str:
+        """The text with every number the language's table reads written in figures.
+
+        The longest number at each word is replaced and everything else is kept, punctuation
+        included. A lone word for one stays a word, since it may also be an article or a
+        pronoun. An ordinal takes the language's mark.
+        """
+        return _Phrase(self, text).figures()
+
+    def _rendered(self, total: int, lead: int | None, words: str) -> str | None:
+        direct = self._render(total, words)
+        if direct is not None:
+            return direct
+        if not self.pairs or lead is None or lead >= HUNDRED or total - lead >= HUNDRED:
+            return None
+        return self._render(lead * HUNDRED + (total - lead), words)
+
+    def _render(self, value: int, words: str) -> str | None:
+        digits = str(value)
+        cardinal = self._figures(digits) if value < self.limit else None
+        if cardinal is None:
+            return None
+        text = self.plain(words)
+        if Automaton(cardinal, keeping_pauses=False).accepts(text):
+            return digits
+        ordered = self._ordinal(cardinal) if self.ordinal is not None else None
+        if ordered is None or not Automaton(ordered, keeping_pauses=False).accepts(text):
+            return None
+        marks = self.ordinal["marks"]
+        if "" in marks:
+            return digits + "."
+        if value % HUNDRED in (11, 12, 13):
+            suffix = "th"
+        else:
+            suffix = {1: "st", 2: "nd", 3: "rd"}.get(value % TEN, "th")
+        return digits + suffix if suffix in marks else None
 
     def reads(self, token: str, words: str) -> bool:
         readings = self.readings(token)
@@ -423,3 +461,168 @@ def _number_words(code: str) -> dict[str, frozenset[int]]:
             if text:
                 found.setdefault(text, set()).add(value)
     return {text: frozenset(values) for text, values in found.items()}
+
+
+#: Unicode's White_Space property. `str.isspace` would also take U+001C to U+001F, which
+#: are separators of information rather than space, and the leading port does not.
+WHITE_SPACE = frozenset(
+    "\t\n\v\f\r \x85\xa0\u1680\u2028\u2029\u202f\u205f\u3000" + "".join(map(chr, range(0x2000, 0x200B)))
+)
+NEWLINES = frozenset("\n\v\f\r\x85\u2028\u2029")
+#: Kept inside a word, so that `thirty-four` and `'two'` are cut as one piece each.
+INSIDE_WORDS = frozenset("-'’")
+
+
+def _is_number(cluster: str) -> bool:
+    return cluster[0].isnumeric()
+
+
+def _in_word(cluster: str) -> bool:
+    return is_letter(cluster) or _is_number(cluster)
+
+
+def _among(word: str, forms: list[str]) -> bool:
+    found = unicodedata.normalize("NFC", word)
+    return any(unicodedata.normalize("NFC", form) == found for form in forms)
+
+
+@dataclass
+class _Sum:
+    total: int = 0
+    group: int = 0
+
+    def add(self, value: int, *, scale: bool) -> bool:
+        if not scale:
+            self.group += value
+        elif value == THOUSAND:
+            if self.total > 0:
+                return False
+            self.total = max(self.group, 1) * value
+            self.group = 0
+        else:
+            if self.group >= value:
+                return False
+            self.group = max(self.group, 1) * value
+        return True
+
+
+class _Phrase:
+    """One text cut into words, each kept as where it starts and ends among the text's letters."""
+
+    def __init__(self, numerals: Numerals, text: str) -> None:
+        self.numerals = numerals
+        self.characters = clusters(text)
+        self.tokens: list[tuple[int, int]] = []
+        start = 0
+        for end in range(len(self.characters) + 1):
+            if end < len(self.characters) and (_in_word(self.characters[end]) or self.characters[end] in INSIDE_WORDS):
+                continue
+            inside = [index for index in range(start, end) if _in_word(self.characters[index])]
+            if inside:
+                self.tokens.append((inside[0], inside[-1] + 1))
+            start = end + 1
+
+    def text(self, start: int, end: int) -> str:
+        return "".join(self.characters[start:end])
+
+    def token(self, index: int) -> str:
+        return self.text(*self.tokens[index])
+
+    def gap(self, before: int, after: int) -> str:
+        return self.text(self.tokens[before][1], self.tokens[after][0])
+
+    def figures(self) -> str:
+        output: list[str] = []
+        cursor = 0
+        index = 0
+        while index < len(self.tokens):
+            start, end = self.tokens[index]
+            if all(_is_number(character) for character in self.characters[start:end]):
+                found: tuple[int, str] | None = (index, self.text(start, end))
+            else:
+                found = self._number(index)
+            if found is not None:
+                fraction = self._fraction(found[0])
+                if fraction is not None:
+                    found = (fraction[0], found[1] + fraction[1])
+                percent = self._percent(found[0])
+                if percent is not None:
+                    found = (percent, found[1] + "%")
+                if found != (index, "1"):
+                    output.append(self.text(cursor, start))
+                    index, figures = found
+                    cursor = self.tokens[index][1]
+                    output.append(figures)
+                    if figures.endswith(".") and self.characters[cursor : cursor + 1] == ["."]:
+                        cursor += 1
+            index += 1
+        output.append(self.text(cursor, len(self.characters)))
+        return "".join(output)
+
+    def _fraction(self, after: int) -> tuple[int, str] | None:
+        if after + 2 >= len(self.tokens):
+            return None
+        word = self.token(after + 1).lower()
+        mark = next((mark for mark, forms in (self.numerals.marks or {}).items() if _among(word, forms)), None)
+        if mark is None or self.gap(after, after + 1) != " " or self.gap(after + 1, after + 2) != " ":
+            return None
+        tail = self._number(after + 2)
+        if tail is None or not all(_is_number(character) for character in clusters(tail[1])):
+            return None
+        return tail[0], mark + tail[1]
+
+    def _percent(self, after: int) -> int | None:
+        for form in (self.numerals.signs or {}).get("%", []):
+            end = after + count(form)
+            if end < len(self.tokens):
+                said = self.text(self.tokens[after][1], self.tokens[end][1]).lower()
+                if _among(said, [" " + form]):
+                    return end
+        return None
+
+    def _is_word(self, start: int, index: int) -> bool:
+        first, last = self.tokens[index]
+        if any(_is_number(character) for character in self.characters[first:last]):
+            return False
+        if index == start:
+            return True
+        gap = self.characters[self.tokens[index - 1][1] : first]
+        return all(character[0] in WHITE_SPACE and character[0] not in NEWLINES for character in gap)
+
+    def _number(self, start: int) -> tuple[int, str] | None:
+        numerals = self.numerals
+        best: tuple[int, str] | None = None
+        total = _Sum()
+        lead: int | None = None
+        joining = False
+        for index in range(start, len(self.tokens)):
+            if not self._is_word(start, index):
+                break
+            token = self.token(index)
+            lowered = token.lower()
+            if index == start and _among(lowered, numerals.one):
+                continue
+            options = numerals.values(token)
+            if len(options) != 1:
+                if (
+                    not joining
+                    and lead is not None
+                    and any(_among(lowered, forms) for forms in numerals.joins.values())
+                ):
+                    joining = True
+                    continue
+                break
+            (value,) = options
+            joining = False
+            if not total.add(value, scale=value in numerals.scales):
+                break
+            spelled = self.text(self.tokens[start][0], self.tokens[index][1])
+            digits = numerals._rendered(total.total + total.group, lead, spelled)
+            if digits is None:
+                if value == 0 and index == start + 1 and numerals.pairs:
+                    continue
+                break
+            if lead is None:
+                lead = value
+            best = (index, digits)
+        return best

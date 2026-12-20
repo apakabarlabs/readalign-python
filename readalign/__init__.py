@@ -19,7 +19,7 @@ from .words import (
     spoken,
 )
 
-__version__ = "0.30.0"
+__version__ = "0.31.0"
 __all__ = [
     "EnglishSyllableWeighting",
     "Equivalent",

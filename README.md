@@ -113,6 +113,18 @@ spans = widened([WordSpan(0.25, 0.40)], samples, sample_rate=10000)
 assert spans[0].start < 0.20
 ```
 
+### Writing a phrase with its numbers in figures
+
+`Numerals.figures` gives a second spelling of a phrase, with every number the language's table reads written in figures and everything else, punctuation included, kept. A lone word for one stays a word, because it can also be an article or a pronoun.
+
+```python
+from readalign import Numerals
+
+numbers = Numerals("eng")
+
+assert numbers.figures("Forty-two of the seventy first prints, one by one.") == "42 of the 71st prints, one by one."
+```
+
 ### Telling a number from a word
 
 `Numerals.values` gives the numbers one token reads as in the language, written in words or in figures, cardinal, ordinal or with a percent sign; a token that is not a number gives an empty set. Words cover 0 through 99 and the numbers and scales the language lists. A code that mixes letters and figures stays a code, and a decimal fraction gives nothing. To compare two tokens, use `agree`.
@@ -150,7 +162,7 @@ assert spans[1].start == 1.0
 ## Install
 
 ```
-pip install git+https://github.com/apakabarlabs/readalign-python@v0.30.0
+pip install git+https://github.com/apakabarlabs/readalign-python@v0.31.0
 ```
 
 Not on PyPI yet, so a consumer takes it from the tag.
