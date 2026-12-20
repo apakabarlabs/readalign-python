@@ -3,13 +3,15 @@
 ## 0.30.0
 
 ### Added
-- `Numerals.values(word)` returns the numbers one token reads as in the language, as a
-  set of integers, and an empty set for a token that is not a number. Words cover 0
-  through 99 and the numbers and scales the language lists, cardinal or ordinal;
-  figures may carry an ordinal mark or a percent sign, and a percentage keeps its
-  printed value. In English, `seventy-one`, `seventy-first`, `71st` and `71%` all give
-  `{71}`, so two spellings of one number can be told from two different numbers, while
-  `seventies`, a code such as `C4` and a decimal fraction such as `7.5` give nothing.
+- `Numerals("eng").values(word)` tells which numbers one word or one written number
+  stands for in that language, as a set of integers, empty when it is not a number. It
+  answers for number words from zero to ninety-nine, for the other numbers and the
+  units such as `hundred` and `thousand` that the language's number table lists, and
+  for their ordinal forms; and for figures with a suffix such as `st` or a percent
+  sign. `seventy-one`, `seventy-first`, `71st` and `71%` all give `{71}`, while
+  `seventies`, the code `C4` and the fraction `7.5` give an empty set. Use it to tell
+  two spellings of one number from two different numbers. Upgrading needs no code
+  changes.
 
 ## 0.28.1
 
