@@ -115,15 +115,15 @@ assert spans[0].start < 0.20
 
 ### Telling a number from a word
 
-`Numerals.is_number` says whether one token is a number in the language, written in words or in figures, cardinal, ordinal or with a percent sign. A code that mixes letters and figures stays a code. To compare two tokens, use `agree`.
+`Numerals.values` gives the numbers one token reads as in the language, written in words or in figures, cardinal, ordinal or with a percent sign; a token that is not a number gives an empty set. Words cover 0 through 99 and the numbers and scales the language lists. A code that mixes letters and figures stays a code, and a decimal fraction gives nothing. To compare two tokens, use `agree`.
 
 ```python
 from readalign import Numerals
 
 numbers = Numerals("eng")
 
-assert numbers.is_number("sixty-two") and numbers.is_number("62nd") and numbers.is_number("62%")
-assert not numbers.is_number("sixties") and not numbers.is_number("K9")
+assert numbers.values("sixty-two") == numbers.values("62nd") == numbers.values("62%") == {62}
+assert numbers.values("sixties") == numbers.values("K9") == numbers.values("6.5") == set()
 ```
 
 ### Other languages
@@ -150,7 +150,7 @@ assert spans[1].start == 1.0
 ## Install
 
 ```
-pip install git+https://github.com/apakabarlabs/readalign-python@v0.29.0
+pip install git+https://github.com/apakabarlabs/readalign-python@v0.30.0
 ```
 
 Not on PyPI yet, so a consumer takes it from the tag.

@@ -170,20 +170,32 @@ class Numerals:
     def of(cls, code: str, *, roman_and_letter_codes: bool = False) -> "Numerals | None":
         return cls(code, roman_and_letter_codes=roman_and_letter_codes) if code in _languages() else None
 
-    def is_number(self, word: str) -> bool:
-        """Whether one token is a cardinal, ordinal or signed number in this language."""
+    def values(self, word: str) -> frozenset[int]:
+        """Integer readings of one token.
+
+        Word forms cover 0 through 99 and the numbers and scales listed in the language
+        table. A percentage keeps its printed value.
+        """
         cut = runs(self.number_token(word))
-        if cut is not None:
-            first, *rest = cut
-            if not isinstance(first, Figures) or len(rest) > 1:
-                return False
-            if rest and not (
-                isinstance(rest[0], str) and self.ordinal is not None and plain(rest[0]) in self.ordinal["marks"]
-            ):
-                return False
-            return self.readings(word) is not None
-        text = self.plain(word)
-        return bool(text) and _number_words(self.code).accepts(text)
+        if cut is None:
+            return _number_words(self.code).get(self.plain(word), frozenset())
+        first, *rest = cut
+        if (
+            not isinstance(first, Figures)
+            or len(rest) > 1
+            or (rest and not self._is_ordinal_mark(rest[0]))
+            or (first.marks and self._grouped(first.groups, first.marks) is None)
+            or self.readings(word) is None
+        ):
+            return frozenset()
+        return frozenset({int("".join(first.groups))})
+
+    def _is_ordinal_mark(self, run: Run) -> bool:
+        return (
+            isinstance(run, str)
+            and self.ordinal is not None
+            and any(mark and self.plain(mark) == self.plain(run) for mark in self.ordinal["marks"])
+        )
 
     def reads(self, token: str, words: str) -> bool:
         readings = self.readings(token)
@@ -234,12 +246,7 @@ class Numerals:
             run = cut[index]
             if isinstance(run, Figures):
                 ordinal_only = False
-                following = cut[index + 1] if index + 1 < len(cut) else None
-                if (
-                    isinstance(following, str)
-                    and self.ordinal is not None
-                    and any(mark and self.plain(mark) == self.plain(following) for mark in self.ordinal["marks"])
-                ):
+                if index + 1 < len(cut) and self._is_ordinal_mark(cut[index + 1]):
                     ordinal_only = True
                     index += 1
                 said = self._number(run, ordinal_only=ordinal_only)
@@ -401,13 +408,18 @@ class Numerals:
 
 
 @cache
-def _number_words(code: str) -> Automaton:
+def _number_words(code: str) -> dict[str, frozenset[int]]:
     numerals = Numerals(code)
-    values = set(range(HUNDRED)) | set(numerals.numbers) | set(numerals.scales)
-    cardinal = Either(tuple(said for said in map(numerals.cardinal, values) if said is not None))
-    forms: list[Said] = [cardinal]
-    if numerals.ordinal is not None:
-        ordinal = numerals._ordinal(cardinal)
+    found: dict[str, set[int]] = {}
+    for value in set(range(HUNDRED)) | set(numerals.numbers) | set(numerals.scales):
+        cardinal = numerals.cardinal(value)
+        if cardinal is None:
+            continue
+        forms = [cardinal]
+        ordinal = numerals._ordinal(cardinal) if numerals.ordinal is not None else None
         if ordinal is not None:
             forms.append(ordinal)
-    return Automaton(Either(tuple(forms)), keeping_pauses=False)
+        for text in Automaton(Either(tuple(forms)), keeping_pauses=False).spellings():
+            if text:
+                found.setdefault(text, set()).add(value)
+    return {text: frozenset(values) for text, values in found.items()}

@@ -380,14 +380,14 @@ def test_reads_as_the_corpus_says(case: dict) -> None:
     load("number-words.yaml"),
     ids=[f"{case['language']} {case['word']!r}" for case in load("number-words.yaml")],
 )
-def test_recognizes_numbers_as_the_corpus_says(case: dict) -> None:
-    assert Numerals(case["language"]).is_number(case["word"]) == case["number"]
+def test_reads_values_as_the_corpus_says(case: dict) -> None:
+    assert Numerals(case["language"]).values(case["word"]) == set(case["values"])
 
 
-def test_extended_readings_recognize_roman_numerals_but_not_codes() -> None:
+def test_extended_readings_give_roman_numerals_a_value_but_not_codes() -> None:
     extended = Numerals("spa", roman_and_letter_codes=True)
-    assert extended.is_number("XIX")
-    assert not extended.is_number("B2")
+    assert extended.values("XIX") == {19}
+    assert extended.values("B2") == set()
 
 
 def test_an_ordinal_with_thousands_of_unsaid_groups_reads() -> None:

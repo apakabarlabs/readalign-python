@@ -161,6 +161,17 @@ class Automaton:
                     waiting.append(following)
         return found
 
+    def spellings(self) -> set[str]:
+        found: set[str] = set()
+        waiting = [(0, "")]
+        while waiting:
+            state, text = waiting.pop()
+            if state == self.end:
+                found.add(text)
+                continue
+            waiting.extend((following, text + (character or "")) for character, following in self.steps[state])
+        return found
+
     def accepts(self, text: str) -> bool:
         states = self._closure({0})
         for character in text:

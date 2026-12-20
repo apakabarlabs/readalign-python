@@ -1,12 +1,15 @@
 # Changelog
 
-## 0.29.0
+## 0.30.0
 
 ### Added
-- `Numerals.is_number(word)` answers whether one token is a number in the language:
-  a cardinal or ordinal written in words, or figures, alone, with an ordinal mark or
-  with a percent sign. In English, `seventy-one`, `seventy-first`, `71st` and `71%` are
-  numbers, while `seventies` and a code such as `C4` are not.
+- `Numerals.values(word)` returns the numbers one token reads as in the language, as a
+  set of integers, and an empty set for a token that is not a number. Words cover 0
+  through 99 and the numbers and scales the language lists, cardinal or ordinal;
+  figures may carry an ordinal mark or a percent sign, and a percentage keeps its
+  printed value. In English, `seventy-one`, `seventy-first`, `71st` and `71%` all give
+  `{71}`, so two spellings of one number can be told from two different numbers, while
+  `seventies`, a code such as `C4` and a decimal fraction such as `7.5` give nothing.
 
 ## 0.28.1
 
