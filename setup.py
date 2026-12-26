@@ -4,9 +4,9 @@ from setuptools import setup
 
 setup(
     name="readalign",
-    version="0.33.0",
+    version="0.34.0",
     packages=["readalign"],
-    package_data={"readalign": ["py.typed", "rules.yaml", "numbers.yaml"]},
+    package_data={"readalign": ["py.typed", "rules.yaml", "numbers.yaml", "framings.yaml"]},
     install_requires=["PyYAML>=6.0.3"],
     python_requires=">=3.10",
     author="Apakabarlabs",

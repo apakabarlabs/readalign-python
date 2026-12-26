@@ -1,0 +1,52 @@
+# Silence put around a recording before it is heard again.
+#
+# `framings` is the whole list a port builds from the rules, in its order. A framed
+# case gives the samples, the rate and one framing, and the samples that come out.
+framings:
+  - [0.0, 0.0]
+  - [0.0, 0.2]
+  - [0.0, 0.4]
+  - [0.0, 0.6]
+  - [0.2, 0.0]
+  - [0.2, 0.2]
+  - [0.2, 0.4]
+  - [0.2, 0.6]
+  - [0.4, 0.0]
+  - [0.4, 0.2]
+  - [0.4, 0.4]
+  - [0.4, 0.6]
+  - [0.6, 0.0]
+  - [0.6, 0.2]
+  - [0.6, 0.4]
+  - [0.6, 0.6]
+tests:
+  - section: "A recording given silence on both sides"
+    cases:
+      - name: "the lead goes before the samples and the tail after them"
+        why: >
+          The speech itself is left as it is; only digital silence is added, so a
+          framing changes where the speech starts and ends and nothing else.
+        sample_rate: 1000
+        samples: [0.5, -0.5, 0.25]
+        lead: 0.002
+        tail: 0.001
+        want: [0.0, 0.0, 0.5, -0.5, 0.25, 0.0]
+      - name: "no silence leaves the samples as they were"
+        why: >
+          The first framing is the recording as it came, so hearing all of them
+          includes hearing it unframed.
+        sample_rate: 16000
+        samples: [0.1, 0.2]
+        lead: 0.0
+        tail: 0.0
+        want: [0.1, 0.2]
+      - name: "a silence is counted to the nearest whole sample"
+        why: >
+          At a rate where a silence does not come out in whole samples, each side is
+          rounded on its own: 0.0016 seconds at 1000 samples a second is two samples,
+          0.0014 is one.
+        sample_rate: 1000
+        samples: [0.5]
+        lead: 0.0016
+        tail: 0.0014
+        want: [0.0, 0.0, 0.5, 0.0]

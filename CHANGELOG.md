@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.34.0
+
+### Added
+- `Framing.all()` lists the silences a recording is heard again in, every lead of
+  the shared `framings.yaml` with every tail of it, leads first. `Framing.framed(samples,
+  sample_rate)` puts one of them around the samples, and `Framing.silence(sample_rate)`
+  counts the samples of silence on each side for a caller that keeps its own buffer, such
+  as a NumPy array.
+
 ## 0.33.0
 
 ### Fixed

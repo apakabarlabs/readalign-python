@@ -1,0 +1,10 @@
+# Hearing one recording in several framings. Shared by every port of this library, so
+# that each frames a recording the same way.
+#
+# What a recogniser answers for one and the same speech turns on the silence around it,
+# and a speaker starts and stops a recording wherever they please. So a recording, or a
+# word cut out of one, is heard again with every lead silence here before it and every
+# tail silence after it, and what it is heard as is read over all of them rather than
+# taken from whichever framing came first. Every lead goes with every tail, leads first.
+leads: [0.0, 0.2, 0.4, 0.6]
+tails: [0.0, 0.2, 0.4, 0.6]

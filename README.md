@@ -113,6 +113,20 @@ spans = widened([WordSpan(0.25, 0.40)], samples, sample_rate=10000)
 assert spans[0].start < 0.20
 ```
 
+### Hearing one recording in several framings
+
+What a recogniser answers for one and the same speech turns on the silence around it, and a speaker starts and stops a recording wherever they please. `Framing.all()` lists every lead silence of the shared `framings.yaml` with every tail silence of it, leads first, and `framed` puts one of them around the samples, each side counted to the nearest whole sample. `silence(sample_rate)` gives those two counts to a caller that keeps its samples in a buffer of its own. Hearing a recording in all of them, and reading what it was heard as over all of them, answers for the speech rather than for one framing of it.
+
+```python
+from readalign import Framing
+
+framings = Framing.all()
+framed = framings[1].framed([0.5, -0.5], sample_rate=10)
+
+assert len(framings) == 16
+assert framed == [0.5, -0.5, 0.0, 0.0]
+```
+
 ### Writing a phrase with its numbers in figures
 
 `Numerals.figures` gives a second spelling of a phrase, with every number the language's table reads written in figures and everything else, punctuation included, kept. A lone word for one stays a word, because it can also be an article or a pronoun.

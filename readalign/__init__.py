@@ -1,5 +1,6 @@
 from .aligner import align, pair
 from .alignment import Equivalent
+from .framing import Framing
 from .numerals import Numerals, language_codes
 from .pieces import UnevenPiecesError, cuts, heard, joined, pauses
 from .rules import rules
@@ -19,11 +20,12 @@ from .words import (
     spoken,
 )
 
-__version__ = "0.33.0"
+__version__ = "0.34.0"
 __all__ = [
     "EnglishSyllableWeighting",
     "Equivalent",
     "EvenWeighting",
+    "Framing",
     "Numerals",
     "RecognizedWord",
     "SpeechWeighting",

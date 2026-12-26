@@ -4,6 +4,7 @@ from collections.abc import Callable, Sequence
 import pytest
 
 from readalign.aligner import align, fill, match, pair
+from readalign.framing import Framing
 from readalign.numerals import Numerals, language_codes
 from readalign.pieces import UnevenPiecesError, cuts, heard, joined, pauses
 from readalign.rules import rules
@@ -413,3 +414,16 @@ def test_every_language_says_every_number_up_to_its_limit(code: str) -> None:
 
 def test_a_language_not_listed_has_no_numerals() -> None:
     assert Numerals.of("xxx") is None
+
+
+def test_lists_every_lead_with_every_tail() -> None:
+    assert [[framing.lead, framing.tail] for framing in Framing.all()] == load("framing_tests.yaml")["framings"]
+
+
+@named("framing_tests.yaml")
+def test_frames_as_the_corpus_says(case: dict) -> None:
+    framing = Framing(case["lead"], case["tail"])
+    framed = framing.framed(case["samples"], case["sample_rate"])
+    assert framed == case["want"], case["name"]
+    before, after = framing.silence(case["sample_rate"])
+    assert before + len(case["samples"]) + after == len(case["want"]), case["name"]
