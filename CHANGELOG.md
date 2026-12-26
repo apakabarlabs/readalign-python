@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.33.0
+
+### Fixed
+- `pair` asks `equivalent` before ruling out a join whose heard side has figures. A
+  recogniser that writes "fall for" as `fall4`, or "fortnight" as `4 night`, is now
+  matched when the patch vouches for that spelling. Without a patch such a join is
+  still refused, and upgrading needs no code changes.
+
 ## 0.32.0
 
 ### Fixed

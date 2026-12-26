@@ -70,6 +70,9 @@ class Alignment:
     def vouched(self, written: str, said: str, after: str | None) -> bool:
         return self.equivalent is not None and self.equivalent(written, said, after)
 
+    def vouches(self, written: list[str], heard: list[str], after: str | None) -> bool:
+        return all(written) and all(heard) and self.vouched("".join(written), "".join(heard), after)
+
     def preceding(self, row: int, back: int) -> str | None:
         return self.expected[row - back] if row >= back else None
 
@@ -102,6 +105,9 @@ class Alignment:
             return float("-inf")
         if self.says_part_by_part(row, column - span + 1, span):
             return 1.0
+        if any(has_figures(part) for part in parts):
+            vouched = self.vouches([self.expected[row]], parts, self.preceding(row, 1))
+            return 1.0 if vouched else rules().mismatch_penalty
         if not self.joinable(parts) or not self.expected[row]:
             return rules().mismatch_penalty
         joined = "".join(parts)
@@ -119,7 +125,8 @@ class Alignment:
         if readings is not None:
             return 1.0 if self.said(parts, readings) else float("-inf")
         if has_figures(self.heard[column]):
-            return float("-inf")
+            vouched = self.vouches(parts, [self.heard[column]], self.preceding(row, span))
+            return 1.0 if span <= rules().vouched_join_span and vouched else float("-inf")
         if span > rules().vouched_join_span:
             return 1.0 if self.spelled_out(parts, self.heard[column]) else float("-inf")
         if not self.joinable(parts) or not self.heard[column]:

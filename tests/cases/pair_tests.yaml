@@ -197,6 +197,50 @@ tests:
           - expected: [0, 2]
             heard: [0, 1]
 
+      - name: "a patch is asked for a written pair heard as one token with a figure"
+        why: >
+          A recogniser writes "fall for" as "fall4", and the hearing table says so.
+          Figures keep a token from joining by likeness, but a patch is not likeness:
+          the table vouches for this spelling, so it is asked before figures rule the
+          join out.
+        expected: ["fall", "for"]
+        heard: ["fall4"]
+        threshold: 0.6
+        equivalent:
+          - {written: "fallfor", heard: "fall4"}
+        want:
+          - expected: [0, 2]
+            heard: [0, 1]
+
+      - name: "a written pair heard as one token with a figure is not joined without a patch"
+        expected: ["fall", "for"]
+        heard: ["fall4"]
+        threshold: 0.6
+        want_absent:
+          - expected: [0, 2]
+            heard: [0, 1]
+
+      - name: "a patch is asked for a written word heard as tokens with a figure"
+        why: >
+          The same holds on the heard side: "fortnight" comes back "4 night", and the
+          table that vouches for "4night" is asked before the figure rules it out.
+        expected: ["a", "fortnight"]
+        heard: ["a", "4", "night"]
+        threshold: 0.6
+        equivalent:
+          - {written: "fortnight", heard: "4night"}
+        want:
+          - expected: [1, 2]
+            heard: [1, 3]
+
+      - name: "a written word heard as tokens with a figure is not joined without a patch"
+        expected: ["a", "fortnight"]
+        heard: ["a", "4", "night"]
+        threshold: 0.6
+        want_absent:
+          - expected: [1, 2]
+            heard: [1, 3]
+
       - name: "a vouched word may be heard as three tokens"
         expected: ["this", "alchemy", "now"]
         heard: ["this", "out", "to", "me", "now"]
